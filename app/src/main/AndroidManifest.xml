@@ -13,6 +13,7 @@
         <receiver android:name=".BootReceiver" android:enabled="true" android:exported="false">
             <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /></intent-filter>
         </receiver>
+        <receiver android:name=".StopListeningReceiver" android:enabled="true" android:exported="false" />
         <service android:name=".ListeningService" android:enabled="true" android:exported="false"
             android:foregroundServiceType="microphone" />
         <activity android:name=".MainActivity" android:exported="true">
