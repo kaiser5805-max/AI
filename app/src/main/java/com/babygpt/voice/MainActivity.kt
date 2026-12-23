@@ -93,7 +93,6 @@ class MainActivity : ComponentActivity() {
             @JavascriptInterface
             fun stopListening() { runOnUiThread { stopListeningService() } }
         }, "JarvisNative")
-        web.setOnLongClickListener { showDailyCheckInSettings(); true }
         web.webViewClient = object : android.webkit.WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, request: android.webkit.WebResourceRequest) =
                 assetLoader.shouldInterceptRequest(request.url)
@@ -125,8 +124,8 @@ class MainActivity : ComponentActivity() {
         setContentView(web)
         ContextCompat.registerReceiver(this, listeningStoppedReceiver, IntentFilter(StopListeningReceiver.ACTION_STOPPED), ContextCompat.RECEIVER_NOT_EXPORTED)
         stopReceiverRegistered = true
+        DailyCheckInReceiver.cancel(this)
         web.loadUrl("https://appassets.androidplatform.net/assets/index.html")
-        web.post { offerDailyCheckIn() }
     }
 
     private fun offerDailyCheckIn() {
