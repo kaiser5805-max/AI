@@ -145,6 +145,10 @@ async function connect(){
   dc.onmessage=event=>{
    let data;try{data=JSON.parse(event.data)}catch(_){return}
    switch(data.type){
+    case 'session.created':
+     console.info('Realtime session created');break;
+    case 'session.updated':
+     console.info('Realtime session configured');setState('listening');break;
     case 'input_audio_buffer.speech_started':
      setState('listening');break;
     case 'input_audio_buffer.speech_stopped':
@@ -172,7 +176,7 @@ async function connect(){
   connectTimer=setTimeout(()=>fail(new Error('Voice connection timed out')),25000);
   const offer=await pc.createOffer();
   await pc.setLocalDescription(offer);
-  const answer=await fetch('https://api.openai.com/v1/realtime/calls?model='+encodeURIComponent(REALTIME_MODEL),{
+  const answer=await fetch('https://api.openai.com/v1/realtime/calls,{
    method:'POST',headers:{Authorization:'Bearer '+ephemeral,'Content-Type':'application/sdp'},body:offer.sdp
   });
   if(!answer.ok)throw new Error('Realtime 연결 실패: '+answer.status+' '+(await answer.text()).slice(0,240));
