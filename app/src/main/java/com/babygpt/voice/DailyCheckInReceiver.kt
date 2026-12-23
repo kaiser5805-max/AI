@@ -16,16 +16,16 @@ class DailyCheckInReceiver : BroadcastReceiver() {
         val prefs = context.getSharedPreferences("jarvis_preferences", Context.MODE_PRIVATE)
         if (!prefs.getBoolean("daily_checkin_enabled", false)) return
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val channelId = "jarvis_daily_checkin"
+        val channelId = "junho_daily_checkin"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             manager.createNotificationChannel(
-                NotificationChannel(channelId, "자비스 일상 안부", NotificationManager.IMPORTANCE_DEFAULT)
+                NotificationChannel(channelId, "준호 일상 안부", NotificationManager.IMPORTANCE_DEFAULT)
             )
         }
         val messages = arrayOf(
             "오늘 하루는 어때요? 잠깐 수다 떨어요 🙂",
             "문득 안부가 궁금해졌어요. 오늘은 어떤 하루예요?",
-            "잠깐 쉬어가도 좋겠어요. 자비스랑 이야기할까요?",
+            "잠깐 쉬어가도 좋겠어요. 준호랑 이야기할까요?",
             "오늘 있었던 재밌는 일 하나만 들려줘요!"
         )
         val day = Calendar.getInstance().get(Calendar.DAY_OF_YEAR)
@@ -36,7 +36,7 @@ class DailyCheckInReceiver : BroadcastReceiver() {
         )
         val notification = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("자비스")
+            .setContentTitle("준호")
             .setContentText(messages[day % messages.size])
             .setStyle(NotificationCompat.BigTextStyle().bigText(messages[day % messages.size]))
             .setContentIntent(contentIntent)
