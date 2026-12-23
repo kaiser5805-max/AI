@@ -45,7 +45,8 @@ app.get("/", (_req, res) => res.status(200).send("Baby GPT voice service is runn
 app.get("/health", (_req, res) => res.status(200).json({ ok: true }));
 
 app.post("/token", rateLimit, async (_req, res) => {
-  if (!process.env.OPENAI_API_KEY) {
+  const apiKey = process.env.OPENAI_API_KEY || process.env.AI;
+  if (!apiKey) {
     return res.status(503).json({ error: "Voice service is not configured" });
   }
 
@@ -53,7 +54,7 @@ app.post("/token", rateLimit, async (_req, res) => {
     const upstream = await fetch("https://api.openai.com/v1/realtime/client_secrets", {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
+        Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
