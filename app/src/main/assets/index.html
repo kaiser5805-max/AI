@@ -141,6 +141,7 @@ function attachMicMeter(mediaStream){try{const AC=window.AudioContext||window.we
 
 const DIAG_URL='https://baby-gpt-token.onrender.com/diag';
 const AI_CHAT_URL='https://baby-gpt-token.onrender.com/ai/chat';
+const AI_STATUS_URL='https://baby-gpt-token.onrender.com/ai/status';
 let nativeActive=false,chatBusy=false;
 function diag(stage,detail=''){try{fetch(DIAG_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({stage,detail:String(detail).slice(0,180),ua:navigator.userAgent.slice(0,100),online:navigator.onLine,media:true}),keepalive:true}).catch(()=>{})}catch(_){}}
 function setCaption(value){const node=document.getElementById('hudCaption');if(node)node.textContent=String(value||'').slice(0,140)}
@@ -188,5 +189,12 @@ button.addEventListener('click',()=>{
 window.addEventListener('online',()=>{if(!nativeActive)window.jarvisStartFromNative()});
 window.addEventListener('pageshow',()=>{if(!nativeActive)window.jarvisStartFromNative()});
 diag('native_voice_fallback_ready','Android SpeechRecognizer + device TextToSpeech + Gemini/Claude backend');
+fetch(AI_STATUS_URL,{cache:'no-store'}).then(r=>r.json()).then(status=>{
+ const available=!!status.gemini||!!status.claude;
+ diag('ai_provider_status','gemini='+!!status.gemini+',claude='+!!status.claude);
+ if(!available)setCaption('대화 AI 연결이 필요해요. Render에 GEMINI_API_KEY 또는 ANTHROPIC_API_KEY를 등록해 주세요.');
+ else setCaption('음성 대화를 준비했어요. 말씀해 주세요.');
+}).catch(error=>{diag('ai_status_failed',error?.message||error);setCaption('AI 서버 상태를 확인하고 있어요.')});
+
 </script>
 </body></html>
