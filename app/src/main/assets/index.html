@@ -96,7 +96,7 @@ function disconnect(){
  try{window.JarvisNative?.stopListening?.()}catch(_){}
 }
 function fail(error){
- console.error('Voice session:',error);
+ console.error('Voice session:',error);diag('connect_failed',error?.message||error);
  const shouldRetry=!manualStop&&localStorage.getItem('jarvis_autolistening')==='1';
  cleanup();setState('idle');button.classList.add('error');
  setTimeout(()=>button.classList.remove('error'),1800);
