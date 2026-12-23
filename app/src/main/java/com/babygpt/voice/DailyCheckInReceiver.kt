@@ -56,6 +56,8 @@ class DailyCheckInReceiver : BroadcastReceiver() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             alarm.cancel(intent)
+            val notifications = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            notifications.cancel(2001)
         }
 
         fun schedule(context: Context) {
