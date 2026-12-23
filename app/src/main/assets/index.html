@@ -45,7 +45,7 @@ main{position:fixed;inset:0;display:grid;place-items:center;overflow:hidden;back
 html,body{background:#01050a!important}
 main{background:radial-gradient(ellipse at 50% 47%,#08245b 0%,#06142e 34%,#020817 72%,#01030a 100%)!important}
 .ambient{background:radial-gradient(circle,rgba(0,125,255,.18),rgba(0,65,155,.075) 35%,transparent 69%)!important}
-#jarvisScene{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+#jarvisScene{display:none!important}
 .orbButton{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;max-width:none!important;max-height:none!important;z-index:3!important;border:0!important;border-radius:0!important;background:transparent!important;filter:none!important;touch-action:manipulation}
 .orbButton .orb,.orbButton .ring,.orbButton .core{display:none!important}
 .orbButton:focus{outline:none!important}
@@ -265,3 +265,26 @@ fetch(AI_STATUS_URL,{cache:'no-store'}).then(r=>r.json()).then(status=>{
 
 </script>
 </body></html>
+<style>
+/* Final portrait-first layout: use the supplied Seo Junho portrait as the whole screen */
+html,body,main{width:100%;height:100%;background:#020712!important}
+main{display:block!important;background:linear-gradient(180deg,rgba(3,10,23,.08),rgba(3,10,23,.18) 55%,rgba(2,8,18,.94)),radial-gradient(ellipse at 50% 36%,#18345b,#030814 78%)!important}
+#jarvisScene{display:none!important}
+.hud{padding:calc(env(safe-area-inset-top) + 15px) 18px calc(env(safe-area-inset-bottom) + 15px)!important;background:linear-gradient(180deg,rgba(1,8,19,.58),transparent 22%,transparent 58%,rgba(1,7,17,.88))!important}
+.topbar{background:rgba(4,13,27,.45)!important;border-color:rgba(169,213,255,.24)!important;backdrop-filter:blur(18px)}
+.portraitStage{position:absolute!important;inset:0!important;top:0!important;left:0!important;transform:none!important;width:100vw!important;height:100dvh!important;aspect-ratio:auto!important;display:block!important;z-index:1!important;overflow:hidden!important}
+.portraitAura,.portraitName{display:none!important}
+.portraitRim{position:absolute!important;inset:0!important;border:0!important;border-radius:0!important;padding:0!important;overflow:hidden!important;background:transparent!important;box-shadow:none!important}
+.portraitImage{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:cover!important;object-position:50% 34%!important;border:0!important;border-radius:0!important;box-shadow:none!important;filter:brightness(.88) saturate(.92) contrast(1.04)!important;animation:junhoBreath 7s ease-in-out infinite!important}
+.portraitRim:after{display:none!important}
+.centerMeta{top:auto!important;bottom:27%!important;z-index:5!important;opacity:.8}
+.hudBottom{position:relative;z-index:6!important;margin-top:auto!important}
+.hudBottom .voicePanel{background:rgba(5,17,34,.68)!important;border-color:rgba(132,197,255,.3)!important}
+.bottomNote{position:relative;z-index:6!important}
+.orbButton{z-index:4!important}
+.orbButton.state-speaking .portraitImage{animation:junhoSpeaking 1.65s ease-in-out infinite!important}
+.orbButton.state-thinking .portraitImage{animation:junhoThinking 4.2s ease-in-out infinite!important}
+@keyframes junhoSpeaking{0%,100%{transform:scale(1) translateY(0);filter:brightness(.9) saturate(.94)}50%{transform:scale(1.012) translateY(-2px);filter:brightness(.96) saturate(1.02)}}
+@keyframes junhoThinking{0%,100%{transform:scale(1)}50%{transform:scale(1.008) translateY(-2px)}}
+@media(max-height:700px){.centerMeta{bottom:25%!important}.hudBottom{gap:8px!important}}
+</style>
