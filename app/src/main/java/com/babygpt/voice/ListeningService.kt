@@ -29,8 +29,8 @@ class ListeningService : Service() {
             return START_NOT_STICKY
         }
 
-        val stopIntent = PendingIntent.getService(
-            this, 1002, Intent(this, ListeningService::class.java).setAction(ACTION_STOP),
+        val stopIntent = PendingIntent.getBroadcast(
+            this, 1002, Intent(this, StopListeningReceiver::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val notification: Notification = NotificationCompat.Builder(this, CHANNEL_ID)
