@@ -28,7 +28,7 @@ app.use((req, res, next) => {
   next();
 });
 
-app.use("/ai", multiAiRouter);
+app.use("/ai", rateLimit, multiAiRouter);
 
 function rateLimit(req, res, next) {
   const now = Date.now();
