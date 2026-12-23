@@ -74,6 +74,32 @@ main{background:radial-gradient(ellipse at 50% 47%,#08245b 0%,#06142e 34%,#02081
 .orbButton.state-speaking .hudState{color:#d9ffff;text-shadow:0 0 18px #55eaff}
 @media(max-height:650px){.hud{padding-top:calc(env(safe-area-inset-top) + 18px);padding-bottom:calc(env(safe-area-inset-bottom) + 16px)}.hudCorners{inset:14% 7% 16%}.hudCaption{font-size:11px}}
 @media(min-width:700px){.hud{padding-left:48px;padding-right:48px}.hudBrand{font-size:13px}.hudCaption{font-size:15px}}
+
+/* AURA — premium conversational interface */
+:root{color-scheme:dark;--ice:#c8efff;--blue:#75bfff;--muted:rgba(198,220,244,.48)}
+main{background:radial-gradient(ellipse at 50% 43%,#102a4b 0%,#091525 34%,#040a13 72%,#02050b 100%)!important}
+#jarvisScene{filter:saturate(.82) contrast(1.08)}
+.hud{z-index:4;padding:calc(env(safe-area-inset-top) + 24px) 24px calc(env(safe-area-inset-bottom) + 19px);color:#e7f4ff;justify-content:space-between;background:linear-gradient(180deg,rgba(2,8,17,.34),transparent 24%,transparent 67%,rgba(2,7,14,.72));}
+.topbar{display:flex;align-items:center;justify-content:space-between;width:100%;padding:11px 13px;border:1px solid rgba(160,207,255,.13);border-radius:17px;background:linear-gradient(120deg,rgba(16,35,57,.68),rgba(9,19,34,.36));backdrop-filter:blur(18px);box-shadow:0 12px 40px rgba(0,0,0,.18)}
+.brandmark{display:flex;align-items:center;gap:9px;min-width:0}.brandglyph{font-size:22px;color:#9ddcff;text-shadow:0 0 18px #3999ff}.brandname{font-size:12px;letter-spacing:.31em;font-weight:700;color:#f1f8ff}.brandtag{font-size:7px;letter-spacing:.13em;color:rgba(194,222,249,.45);margin-left:3px}
+.connection{display:flex;align-items:center;gap:7px;font-size:7px;letter-spacing:.13em;color:rgba(194,222,249,.62);white-space:nowrap}.connection i,.stateDot{width:6px;height:6px;border-radius:50%;background:#83e3c6;box-shadow:0 0 10px #69e9c2}
+.centerMeta{position:absolute;top:19%;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;white-space:nowrap}.eyebrow{font-size:7px;letter-spacing:.22em;color:rgba(181,214,247,.45)}.centerLine{width:28px;height:1px;background:linear-gradient(90deg,transparent,#8acbff,transparent)}
+.hudCorners,.hudSide,.hudRule{display:none!important}
+.hudBottom{width:100%;gap:13px;align-items:center;text-align:center;margin-bottom:4px}
+.statePill{display:flex;align-items:center;gap:8px;padding:8px 13px;border:1px solid rgba(150,203,255,.18);border-radius:30px;background:rgba(11,26,44,.64);backdrop-filter:blur(16px)}
+.stateDot{background:#8dd8ff;box-shadow:0 0 12px #52aaff}.hudState{font-size:8px;letter-spacing:.2em;font-weight:700;color:#d8edff;text-shadow:none}
+.hudCaption{font-size:clamp(13px,3.8vw,16px);line-height:1.65;letter-spacing:-.015em;color:rgba(231,243,255,.9);text-shadow:0 2px 18px rgba(0,0,0,.7);max-width:min(84vw,440px);min-height:25px}
+.voicePanel{width:min(100%,390px);padding:13px 17px 11px;border:1px solid rgba(143,195,245,.15);border-radius:18px;background:linear-gradient(135deg,rgba(17,36,58,.74),rgba(8,17,30,.76));backdrop-filter:blur(22px);box-shadow:0 16px 44px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.04)}
+.voiceLabel{display:flex;justify-content:space-between;font-size:7px;letter-spacing:.2em;color:rgba(187,216,246,.5)}.voiceLive{color:#85d9c0}.voiceLive:first-letter{font-size:9px}
+.hudWave{height:24px;gap:3px;margin:4px 0}.hudWave i{width:2px;height:4px;background:linear-gradient(180deg,#c5f0ff,#4d9fff);box-shadow:0 0 9px rgba(80,169,255,.8);border-radius:4px}
+.voiceHint{font-size:8px;letter-spacing:.04em;color:rgba(189,214,240,.42)}
+.bottomNote{display:flex;justify-content:space-between;font-size:6px;letter-spacing:.18em;color:rgba(167,197,227,.3);padding:0 3px}
+.orbButton.state-thinking .stateDot{background:#ffd28a;box-shadow:0 0 12px #ffc36b}.orbButton.state-speaking .stateDot{background:#a6f1ff;box-shadow:0 0 14px #6ceaff}.orbButton.state-idle .stateDot{background:#8dd8ff}
+.orbButton.state-thinking .hudState{color:#ffdca9}.orbButton.state-speaking .hudState{color:#c8f7ff}
+.orbButton.state-idle .voiceLive{color:rgba(187,216,246,.45)}
+@media(max-height:700px){.hud{padding-top:calc(env(safe-area-inset-top) + 12px);padding-bottom:calc(env(safe-area-inset-bottom) + 10px)}.centerMeta{top:15%}.hudBottom{gap:8px}.voicePanel{padding:9px 14px 7px}.hudCaption{font-size:12px}}
+@media(min-width:700px){.hud{padding-left:42px;padding-right:42px}.topbar{max-width:760px;margin:0 auto}.voicePanel{width:420px}}
+@media(prefers-reduced-motion:reduce){.hudWave i{animation:none!important}}
 </style>
 </head>
 <body>
@@ -84,9 +110,17 @@ main{background:radial-gradient(ellipse at 50% 47%,#08245b 0%,#06142e 34%,#02081
 <span class="ring r3"></span><span class="ring r2"></span><span class="ring"></span>
 <span class="orb"></span><span class="core"></span>
 <div class="hud" aria-hidden="true">
- <div><div class="hudTop"><span class="hudBrand"></span><span class="hudVersion">PERSONAL AI · VOICE MODE</span></div><div class="hudRule"></div></div>
- <div class="hudCorners"></div><div class="hudSide left">VOICE INTERFACE / 01</div><div class="hudSide right">AUDIO CHANNEL / READY</div>
- <div class="hudBottom"><div id="hudState" class="hudState">SYSTEM STANDBY</div><div id="hudCaption" class="hudCaption">음성 대화를 준비하고 있어요</div><div class="hudWave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+ <header class="topbar">
+  <div class="brandmark"><span class="brandglyph">✳</span><span class="brandname">A U R A</span><span class="brandtag">PERSONAL INTELLIGENCE</span></div>
+  <div class="connection"><i></i><span>PRIVATE SESSION</span></div>
+ </header>
+ <div class="centerMeta"><span class="eyebrow">VOICE COMPANION</span><span class="centerLine"></span><span class="eyebrow">01 / ALWAYS HERE</span></div>
+ <div class="hudBottom">
+  <div class="statePill"><i class="stateDot"></i><span id="hudState" class="hudState">READY WHEN YOU ARE</span></div>
+  <div id="hudCaption" class="hudCaption">무엇이든 편하게 이야기해 주세요.</div>
+  <div class="voicePanel"><div class="voiceLabel"><span>VOICE INPUT</span><span class="voiceLive">● LIVE</span></div><div class="hudWave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="voiceHint">화면을 터치하면 대화를 멈출 수 있어요</div></div>
+ </div>
+ <div class="bottomNote"><span>DESIGNED TO LISTEN</span><span>SECURE · PERSONAL · ADAPTIVE</span></div>
 </div>
 </button>
 </main>
@@ -157,7 +191,7 @@ const conversationHistory=[];
 function diag(stage,detail=''){try{fetch(DIAG_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({stage,detail:String(detail).slice(0,180),ua:navigator.userAgent.slice(0,100),online:navigator.onLine,media:true}),keepalive:true}).catch(()=>{})}catch(_){}}
 function setCaption(value){const node=document.getElementById('hudCaption');if(node)node.textContent=String(value||'').slice(0,140)}
 function setState(state){
- const labels={idle:'SYSTEM STANDBY',listening:'LISTENING',thinking:'PROCESSING',speaking:'SPEAKING'};
+ const labels={idle:'READY WHEN YOU ARE',listening:'I’M LISTENING',thinking:'THINKING IT THROUGH',speaking:'SPEAKING WITH YOU'};
  const node=document.getElementById('hudState');if(node)node.textContent=labels[state]||'SYSTEM STANDBY';
  document.documentElement.dataset.voiceState=state;
  button.classList.remove('state-idle','state-listening','state-thinking','state-speaking','error');
