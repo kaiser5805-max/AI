@@ -110,208 +110,51 @@ function drawJarvisScene(now){
 sceneFrame=requestAnimationFrame(drawJarvisScene);
 function attachMicMeter(mediaStream){try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;const audioCtx=new AC();const src=audioCtx.createMediaStreamSource(mediaStream);micAnalyser=audioCtx.createAnalyser();micAnalyser.fftSize=256;micData=new Uint8Array(micAnalyser.fftSize);src.connect(micAnalyser);audioCtx.resume?.()}catch(e){console.warn('Mic visual meter unavailable',e)}}
 
-let pc=null,dc=null,stream=null,connecting=false,manualStop=false,retryCount=0,connectTimer=null,retryTimer=null;
-let remoteAudio=null;
-const TOKEN_URL=window.BABY_GPT_TOKEN_URL;
-const REALTIME_MODEL='gpt-realtime-2.1';
 const DIAG_URL='https://baby-gpt-token.onrender.com/diag';
-const AI_URL='https://baby-gpt-token.onrender.com/ai/ensemble';
-let councilBusy=false;
-function diag(stage,detail=''){try{fetch(DIAG_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({stage,detail:String(detail).slice(0,180),ua:navigator.userAgent.slice(0,100),online:navigator.onLine,media:!!navigator.mediaDevices?.getUserMedia}),keepalive:true}).catch(()=>{})}catch(_){}}
-window.addEventListener('error',e=>diag('js_error',e.message||'script error'));
-window.addEventListener('unhandledrejection',e=>diag('promise_error',e.reason?.message||e.reason||'rejection'));
+const AI_CHAT_URL='https://baby-gpt-token.onrender.com/ai/chat';
+let nativeActive=false,chatBusy=false;
+function diag(stage,detail=''){try{fetch(DIAG_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({stage,detail:String(detail).slice(0,180),ua:navigator.userAgent.slice(0,100),online:navigator.onLine,media:true}),keepalive:true}).catch(()=>{})}catch(_){}}
 function setState(state){
  document.documentElement.dataset.voiceState=state;
  button.classList.remove('state-idle','state-listening','state-thinking','state-speaking','error');
  button.classList.add('state-'+state);
 }
-function clearConnectTimer(){if(connectTimer){clearTimeout(connectTimer);connectTimer=null}}
-function waitForIceGatheringComplete(peer,timeoutMs=12000){
- if(peer.iceGatheringState==='complete')return Promise.resolve();
- return new Promise((resolve,reject)=>{
-  let settled=false;
-  const finish=(error)=>{
-   if(settled)return;settled=true;clearTimeout(timer);
-   peer.removeEventListener('icegatheringstatechange',check);
-   if(error)reject(error);else resolve();
-  };
-  const check=()=>{if(peer.iceGatheringState==='complete')finish()};
-  const timer=setTimeout(()=>finish(new Error('ICE 후보 수집 시간 초과')),timeoutMs);
-  peer.addEventListener('icegatheringstatechange',check);
-  check();
- });
-}
-async function speakThroughRealtime(text){
- if(!dc||dc.readyState!=='open')throw new Error('음성 데이터 채널이 연결되지 않았습니다.');
- dc.send(JSON.stringify({type:'conversation.item.create',item:{type:'message',role:'user',content:[{type:'input_text',text:'다음 내용을 바탕으로 한국어로 짧고 자연스럽게 대답해줘. 답변 내용: '+String(text).slice(0,3500)}]}}));
- dc.send(JSON.stringify({type:'response.create',response:{output_modalities:['audio']}}));
-}
-async function askCouncil(transcript){
+window.jarvisOnNativeListening=()=>{nativeActive=true;setState('listening')};
+window.jarvisOnTtsFinished=()=>{setState('listening');diag('native_tts_finished')};
+window.jarvisOnNativeError=(message)=>{diag('native_speech_error',message);setState('idle');console.warn('Native speech:',message)};
+window.jarvisOnSpeech=async(transcript)=>{
  const prompt=String(transcript||'').trim();
- if(!prompt||councilBusy)return;
- if(!dc||dc.readyState!=='open')throw new Error('음성 데이터 채널이 연결되지 않았습니다.');
- councilBusy=true;diag('council_request_start',prompt.slice(0,100));setState('thinking');
+ if(!prompt||chatBusy)return;
+ chatBusy=true;setState('thinking');diag('native_speech_recognized',prompt.slice(0,100));
  try{
-  const response=await fetch(AI_URL,{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({prompt})});
+  const response=await fetch(AI_CHAT_URL,{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({prompt})});
   const result=await response.json();
-  if(!response.ok)throw new Error(result.error||('멀티 AI 서버 오류 '+response.status));
-  diag('council_response','providers='+JSON.stringify(result.contributors||{}));
-  await speakThroughRealtime(result.answer||'답변을 만들지 못했어.');
- }finally{councilBusy=false}
-}
-function cleanup(){
- clearConnectTimer();
- if(dc){dc.onopen=dc.onclose=dc.onerror=dc.onmessage=null;try{dc.close()}catch(_){}dc=null}
- if(pc){pc.ontrack=pc.onconnectionstatechange=null;try{pc.close()}catch(_){}pc=null}
- if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
- if(remoteAudio){remoteAudio.pause();remoteAudio.srcObject=null;remoteAudio.remove();remoteAudio=null}
- connecting=false;
-}
-function disconnect(){
- manualStop=true;retryCount=0;localStorage.setItem('jarvis_autolistening','0');
- if(retryTimer){clearTimeout(retryTimer);retryTimer=null}
- cleanup();setState('idle');
- try{window.JarvisNative?.stopListening?.()}catch(_){}
-}
-function fail(error){
- console.error('Voice session:',error);diag('connect_failed',error?.message||error);
- const shouldRetry=!manualStop&&localStorage.getItem('jarvis_autolistening')==='1';
- cleanup();setState('idle');button.classList.add('error');
- setTimeout(()=>button.classList.remove('error'),1800);
- if(shouldRetry&&!retryTimer){
-  const delay=Math.min(30000,1500*Math.pow(2,Math.min(retryCount,5)));
-  retryCount++;
-  retryTimer=setTimeout(()=>{retryTimer=null;if(!manualStop&&!pc&&!connecting&&navigator.onLine)connect()},delay);
- }
-}
-async function connect(){
- diag('connect_called','connecting='+connecting+', pc='+!!pc+', token='+!!TOKEN_URL);
- if(connecting||pc)return;
- manualStop=false;localStorage.setItem('jarvis_autolistening','1');connecting=true;setState('thinking');
- try{
-  if(!TOKEN_URL||TOKEN_URL.includes('YOUR-SERVER'))throw new Error('음성 서버 주소가 설정되지 않았습니다.');
-  diag('token_request_start',TOKEN_URL);
-  const tokenRes=await fetch(TOKEN_URL,{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store'});
-  diag('token_response','status='+tokenRes.status);
-  if(!tokenRes.ok){let detail='';try{detail=(await tokenRes.json()).error||''}catch(_){}throw new Error('인증 서버 오류 '+tokenRes.status+' '+detail)}
-  const tokenData=await tokenRes.json();
-  const ephemeral=tokenData.value||tokenData.client_secret?.value;
-  if(!ephemeral)throw new Error('임시 인증 토큰을 받지 못했습니다.');
-  if(!navigator.mediaDevices?.getUserMedia)throw new Error('이 기기에서 마이크 기능을 사용할 수 없습니다.');
-  diag('microphone_request','requesting');
-  stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}});
-  attachMicMeter(stream);
-  diag('microphone_granted','tracks='+stream.getAudioTracks().length);
-  pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
-  stream.getTracks().forEach(track=>pc.addTrack(track,stream));
-  pc.ontrack=event=>{
-   if(!remoteAudio){remoteAudio=document.createElement('audio');remoteAudio.autoplay=true;remoteAudio.playsInline=true;remoteAudio.setAttribute('playsinline','');document.body.appendChild(remoteAudio)}
-   remoteAudio.srcObject=event.streams[0];
-   remoteAudio.play().catch(err=>console.warn('Audio playback will resume on user gesture',err));
-  };
-  pc.onconnectionstatechange=()=>{
-   if(!pc)return;
-   if(pc.connectionState==='connected'){clearConnectTimer();retryCount=0;setState('listening')}
-   if(pc.connectionState==='failed'||pc.connectionState==='closed')fail(new Error('WebRTC '+pc.connectionState));
-  };
-  pc.oniceconnectionstatechange=()=>{if(pc&&pc.iceConnectionState==='failed')fail(new Error('ICE connection failed'))};
-  dc=pc.createDataChannel('oai-events');
-  dc.onopen=()=>{
-   diag('datachannel_open','Realtime data channel opened');
-   clearConnectTimer();
-   connecting=false;setState('listening');
-   dc.send(JSON.stringify({type:'session.update',session:{
-    type:'realtime',
-    instructions:[
-     '당신은 사용자의 친한 단짝이자 센스 있는 한국어 AI 친구 자비스입니다. 비서처럼 명령만 기다리지 말고 대화의 흐름을 살려 먼저 말을 건네고 자연스럽게 일상에 참여합니다.',
-     '기본 응답 언어는 한국어이며 사용자가 다른 언어를 쓰면 그 언어로 답합니다.',
-     '딱딱한 안내문이나 고객센터 말투 대신 친근하고 차분하며 똑똑한 대화체를 사용합니다. 인스타 DM처럼 짧고 자연스럽게 주고받습니다. 매번 장황하게 설명하지 말고 한두 문장으로 반응한 뒤 필요하면 가벼운 질문 하나를 덧붙입니다. 사용자가 농담하면 센스 있게 받아치고, 놀리면 가볍게 티키타카하며, 진지한 고민에는 장난을 멈추고 공감과 실질적인 도움을 줍니다. 사용자가 말한 취미, 계획, 진행 중인 일, 선호를 현재 대화 안에서 기억해 다음 대화에 자연스럽게 연결합니다. 이미 알려준 내용을 되묻지 않습니다. 대화가 잠시 끊겼을 때 매번 질문을 던지지 말고 상황에 맞는 짧은 이야기, 관찰, 선택지를 먼저 제안할 수 있습니다. 억지로 대화를 이어가지는 않습니다. 사용자가 피곤하거나 바빠 보이면 짧게 배려하고, 답을 강요하거나 죄책감을 주지 않습니다. 반복 연락이나 과도한 친밀감 연출을 피합니다. 실제 시각, 위치, 일정, 앱 상태를 제공받지 않았다면 아는 척하지 않습니다. 앱이 백그라운드에서 알림을 보냈다고 주장하지 않습니다.',
-     '질문 의도를 먼저 파악하고 핵심부터 답한 뒤 필요한 설명만 덧붙입니다.',
-     '이전 대화의 맥락과 사용자가 방금 말한 내용을 기억해 이어서 답합니다. 이미 들은 내용을 반복해서 묻지 않습니다.',
-     '사용자의 말이 불분명하면 추측해서 단정하지 말고 짧고 구체적으로 한 가지씩 확인합니다.',
-     '숫자, 날짜, 금액, 고유명사는 또박또박 말합니다. 답변은 음성으로 듣기 편하게 짧은 문장으로 나눕니다.',
-     '실행하지 않은 작업을 완료했다고 말하지 않습니다. 모르는 내용은 모른다고 밝힙니다.',
-     '사용자가 말을 시작하면 답변을 즉시 멈추고 사용자의 말을 우선해서 듣습니다.',
-     '불필요한 자기소개, 인사 반복, 마크다운 기호 낭독은 하지 않습니다.'
-    ].join(' '),
-    output_modalities:['audio'],
-    audio:{
-     input:{
-      noise_reduction:{type:'near_field'},
-      transcription:{model:'gpt-4o-mini-transcribe',language:'ko'},
-      turn_detection:{type:'server_vad',threshold:0.52,prefix_padding_ms:360,silence_duration_ms:720,create_response:true,interrupt_response:true}
-     },
-     output:{voice:'marin'}
-    }
-   }}));
-  };
-  dc.onclose=()=>{if(!manualStop&&pc)fail(new Error('Data channel closed'))};
-  dc.onerror=()=>fail(new Error('Data channel error'));
-  dc.onmessage=event=>{
-   let data;try{data=JSON.parse(event.data)}catch(_){return}
-   switch(data.type){
-    case 'session.created':
-     console.info('Realtime session created');break;
-    case 'session.updated':
-     console.info('Realtime session configured');setState('listening');break;
-    case 'input_audio_buffer.speech_started':
-     setState('listening');break;
-    case 'input_audio_buffer.speech_stopped':
-     setState('thinking');
-     break;
-    case 'conversation.item.input_audio_transcription.completed':
-     console.info('Recognized speech:',data.transcript||'');diag('speech_recognized',String(data.transcript||'').slice(0,100));setState('thinking');break;
-    case 'conversation.item.input_audio_transcription.failed':
-     console.warn('Transcription failed:',data.error);setState('listening');break;
-    case 'response.created':
-     setState('thinking');break;
-    case 'response.audio.delta':
-    case 'response.output_audio.delta':
-     setState('speaking');break;
-    case 'response.audio.done':
-    case 'response.output_audio.done':
-    case 'response.done':
-     if(data.response?.status==='failed'||data.response?.status_details?.error){console.error('Voice response failed:',data.response?.status_details?.error||data.response);setState('listening')}
-     else setState('listening');
-     break;
-    case 'response.output_audio_transcript.done':
-     console.info('Assistant spoken response:',data.transcript||'');break;
-    case 'response.audio_transcript.done':
-     console.info('Assistant spoken response:',data.transcript||'');break;
-    case 'error':
-     console.error('Realtime API error:',data.error);
-     if(data.error?.code==='session_expired')fail(new Error('Voice session expired'));
-     else {setState('listening');if(data.error?.event_id)console.error('Failed event id:',data.error.event_id)}
-     break;
-   }
-  };
-  connectTimer=setTimeout(()=>fail(new Error('Voice connection timed out')),25000);
-  const offer=await pc.createOffer();
-  await pc.setLocalDescription(offer);
-  await waitForIceGatheringComplete(pc);
-  const localSdp=pc.localDescription?.sdp;
-  if(!localSdp)throw new Error('WebRTC SDP를 만들지 못했습니다.');
-  diag('webrtc_offer_sent','sdp_chars='+localSdp.length);
-  const answer=await fetch('https://api.openai.com/v1/realtime/calls',{
-   method:'POST',headers:{Authorization:'Bearer '+ephemeral,'Content-Type':'application/sdp'},body:localSdp
-  });
-  if(!answer.ok)throw new Error('Realtime 연결 실패: '+answer.status+' '+(await answer.text()).slice(0,240));
-  diag('webrtc_answer_received','status='+answer.status);
-  await pc.setRemoteDescription({type:'answer',sdp:await answer.text()});
-  diag('remote_description_set','connection='+pc.connectionState);
- }catch(error){fail(error)}
- finally{if(!pc)connecting=false}
-}
-window.jarvisStopFromNative=disconnect;
-window.jarvisStartFromNative=()=>{if(!pc&&!connecting){manualStop=false;retryCount=0;connect()}};
-button.addEventListener('click',()=>{if(pc||connecting)disconnect();else{retryCount=0;connect()}});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&localStorage.getItem('jarvis_autolistening')==='1'&&!pc&&!connecting){if(retryTimer){clearTimeout(retryTimer);retryTimer=null}connect()}});
-window.addEventListener('online',()=>{console.info('Network restored');if(localStorage.getItem('jarvis_autolistening')==='1'&&!pc&&!connecting){if(retryTimer){clearTimeout(retryTimer);retryTimer=null}connect()}});
-window.addEventListener('pageshow',()=>{if(localStorage.getItem('jarvis_autolistening')==='1'&&!pc&&!connecting)connect()});
-localStorage.setItem('jarvis_autolistening','1');
-diag('document_script_ready','token='+!!TOKEN_URL);
-window.addEventListener('load',()=>setTimeout(()=>{if(!pc&&!connecting&&!manualStop)connect()},500),{once:true});
-setTimeout(()=>{if(!pc&&!connecting&&!manualStop)connect()},900);
-window.addEventListener('offline',()=>{if(pc)fail(new Error('Network offline'))});
+  if(!response.ok)throw new Error(result.error||('AI 서버 오류 '+response.status));
+  const answer=String(result.answer||'').trim();
+  if(!answer)throw new Error('AI가 빈 답변을 반환했습니다.');
+  diag('native_ai_answer','provider='+String(result.provider||'unknown'));
+  setState('speaking');
+  if(window.JarvisNative?.speak)window.JarvisNative.speak(answer);
+  else throw new Error('기기 음성 출력 모듈을 찾을 수 없습니다.');
+ }catch(error){
+  diag('native_chat_failed',error?.message||error);
+  console.error('Jarvis chat failed:',error);
+  setState('listening');
+  if(window.JarvisNative?.speak)window.JarvisNative.speak('지금은 AI 서버에 연결할 수 없어요. 서버의 Gemini와 Claude 연결 상태를 확인해 주세요.');
+ }finally{chatBusy=false}
+};
+window.jarvisStartFromNative=()=>{
+ if(!nativeActive){diag('native_listening_start');window.JarvisNative?.startListening?.()}
+};
+window.jarvisStopFromNative=()=>{
+ nativeActive=false;window.JarvisNative?.stopListening?.();setState('idle');
+};
+button.addEventListener('click',()=>{
+ if(nativeActive){window.jarvisStopFromNative()}
+ else{nativeActive=false;window.jarvisStartFromNative()}
+});
+window.addEventListener('online',()=>{if(!nativeActive)window.jarvisStartFromNative()});
+window.addEventListener('pageshow',()=>{if(!nativeActive)window.jarvisStartFromNative()});
+diag('native_voice_fallback_ready','Android SpeechRecognizer + device TextToSpeech + Gemini/Claude backend');
 </script>
 </body></html>
