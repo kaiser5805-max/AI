@@ -78,3 +78,5 @@ const port = Number(process.env.PORT || 3000);
 app.listen(port, "0.0.0.0", () => {
   console.log(`Baby GPT voice service listening on ${port}`);
 });
+
+// Realtime client-secret session configuration is deployed with this service.
