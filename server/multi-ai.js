@@ -98,13 +98,24 @@ router.post("/claude", async (req, res) => {
 });
 
 router.post("/chat", async (req, res) => {
-  const prompt = cleanText(req.body?.prompt, 3500);
+  const prompt = cleanText(req.body?.prompt, 1200);
   if (!prompt) return res.status(400).json({ error: "prompt is required" });
+  const history = Array.isArray(req.body?.history) ? req.body.history.slice(-10)
+    .map(item => ({
+      role: item?.role === "assistant" ? "자비스" : "사용자",
+      content: cleanText(item?.content, 500)
+    }))
+    .filter(item => item.content) : [];
+  const contextualPrompt = history.length
+    ? "다음은 직전 대화 기록입니다. 앞선 맥락과 사용자의 선호를 이어서 자연스럽게 대화하세요.\n" +
+      history.map(item => item.role + ": " + item.content).join("\n") +
+      "\n사용자: " + prompt
+    : prompt;
 
-  const system = "당신은 한국어 음성 비서 자비스입니다. 사용자의 말에 자연스럽고 친근하게 반응하세요. 답변은 음성으로 읽기 좋게 1~4문장으로 간결하게 작성하세요. 근거 없는 사실을 만들지 마세요.";
+  const system = "당신은 한국어 음성 비서 자비스입니다. 이전 대화의 맥락을 기억하고 자연스럽게 티키타카를 이어가세요. 사용자가 짧게 말해도 문맥에 맞게 반응하고, 필요한 경우 한 가지 자연스러운 후속 질문을 덧붙이세요. 답변은 음성으로 읽기 좋게 1~4문장으로 간결하게 작성하세요. 근거 없는 사실을 만들지 마세요.";
   const jobs = [];
-  if (process.env.GEMINI_API_KEY) jobs.push(["gemini", askGemini(prompt, system)]);
-  if (process.env.ANTHROPIC_API_KEY) jobs.push(["claude", askClaude(prompt, system)]);
+  if (process.env.GEMINI_API_KEY) jobs.push(["gemini", askGemini(contextualPrompt, system)]);
+  if (process.env.ANTHROPIC_API_KEY) jobs.push(["claude", askClaude(contextualPrompt, system)]);
 
   if (!jobs.length) return res.status(503).json({ error: "Gemini 또는 Claude API 키가 서버에 설정되지 않았습니다." });
 
