@@ -1,8 +1,8 @@
 import express from "express";
 
 const router = express.Router();
-const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
-const CLAUDE_MODEL = process.env.CLAUDE_MODEL || "claude-opus-5-5";
+const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+const CLAUDE_MODEL = process.env.CLAUDE_MODEL || "claude-sonnet-5-6";
 
 function cleanText(value, max = 5000) {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
@@ -31,7 +31,7 @@ async function askGemini(prompt, system = "You are a careful, helpful Korean con
       contents: [{ role: "user", parts: [{ text: prompt }] }],
       generationConfig: { temperature: 0.6, maxOutputTokens: 700 }
     }),
-    signal: AbortSignal.timeout(30000)
+    signal: AbortSignal.timeout(15000)
   });
   const body = await readJson(response);
   const text = (body.candidates?.[0]?.content?.parts || []).map(part => part.text || "").join("").trim();
@@ -108,32 +108,22 @@ router.post("/chat", async (req, res) => {
 
   if (!jobs.length) return res.status(503).json({ error: "Gemini 또는 Claude API 키가 서버에 설정되지 않았습니다." });
 
-  const settled = await Promise.allSettled(jobs.map(([, promise]) => promise));
-  const answers = {};
-  settled.forEach((result, index) => {
-    if (result.status === "fulfilled") answers[jobs[index][0]] = result.value;
-    else console.error(jobs[index][0] + " chat failed:", result.reason?.message || "unknown error");
-  });
-
-  if (!Object.keys(answers).length) {
-    return res.status(502).json({ error: "연결된 AI가 모두 응답하지 않았습니다. 서버의 AI 키와 모델 설정을 확인해 주세요." });
+  const attempts = jobs.map(([provider, promise]) =>
+    promise.then(answer => ({ provider, answer })).catch(error => {
+      console.error(provider + " chat failed:", error?.message || "unknown error");
+      throw error;
+    })
+  );
+  try {
+    const winner = await Promise.any(attempts);
+    return res.json({
+      provider: winner.provider,
+      answer: winner.answer,
+      parallelProviders: jobs.map(([provider]) => provider)
+    });
+  } catch (_error) {
+    return res.status(502).json({ error: "연결된 AI가 모두 응답하지 않았습니다. 서버의 Gemini와 Claude 키 및 모델 설정을 확인해 주세요." });
   }
-
-  if (answers.gemini && answers.claude) {
-    try {
-      const combined = await askGemini(
-        "아래 두 답변의 정확한 공통 내용을 통합해 사용자에게 직접 말할 최종 답변만 1~4문장으로 작성하세요.\n질문: " + prompt + "\nGemini: " + answers.gemini + "\nClaude: " + answers.claude,
-        system
-      );
-      return res.json({ provider: "gemini+claude", answer: combined });
-    } catch (error) {
-      console.error("AI synthesis failed:", error.message);
-      return res.json({ provider: "gemini+claude", answer: answers.gemini, synthesisWarning: true });
-    }
-  }
-
-  const provider = answers.gemini ? "gemini" : "claude";
-  return res.json({ provider, answer: answers[provider] });
 });
 
 router.post("/ensemble", async (req, res) => {
