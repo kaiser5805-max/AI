@@ -211,6 +211,7 @@ async function connect(){
  finally{if(!pc)connecting=false}
 }
 window.jarvisStopFromNative=disconnect;
+window.jarvisStartFromNative=()=>{if(!pc&&!connecting){manualStop=false;retryCount=0;connect()}};
 button.addEventListener('click',()=>{if(pc||connecting)disconnect();else{retryCount=0;connect()}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&localStorage.getItem('jarvis_autolistening')==='1'&&!pc&&!connecting){if(retryTimer){clearTimeout(retryTimer);retryTimer=null}connect()}});
 window.addEventListener('online',()=>{console.info('Network restored');if(localStorage.getItem('jarvis_autolistening')==='1'&&!pc&&!connecting){if(retryTimer){clearTimeout(retryTimer);retryTimer=null}connect()}});
