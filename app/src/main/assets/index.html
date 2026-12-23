@@ -239,7 +239,7 @@ async function connect(){
      input:{
       noise_reduction:{type:'near_field'},
       transcription:{model:'gpt-4o-mini-transcribe',language:'ko'},
-      turn_detection:{type:'server_vad',threshold:0.52,prefix_padding_ms:360,silence_duration_ms:720,create_response:false,interrupt_response:true}
+      turn_detection:{type:'server_vad',threshold:0.52,prefix_padding_ms:360,silence_duration_ms:720,create_response:true,interrupt_response:true}
      },
      output:{voice:'marin'}
     }
@@ -260,7 +260,7 @@ async function connect(){
      setState('thinking');
      break;
     case 'conversation.item.input_audio_transcription.completed':
-     console.info('Recognized speech:',data.transcript||'');setState('thinking');askCouncil(data.transcript||'').catch(error=>{diag('council_failed',error?.message||error);speakThroughRealtime('잠깐, 보조 AI 연결에 문제가 생겼어. 다시 한번 말해줄래?')});break;
+     console.info('Recognized speech:',data.transcript||'');diag('speech_recognized',String(data.transcript||'').slice(0,100));setState('thinking');break;
     case 'conversation.item.input_audio_transcription.failed':
      console.warn('Transcription failed:',data.error);setState('listening');break;
     case 'response.created':
