@@ -59,6 +59,7 @@ class MainActivity : ComponentActivity() {
         web.settings.domStorageEnabled = true
         web.settings.mediaPlaybackRequiresUserGesture = false
         web.settings.allowFileAccess = false
+        web.setOnLongClickListener { showDailyCheckInSettings(); true }
         web.webViewClient = object : android.webkit.WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, request: android.webkit.WebResourceRequest) =
                 assetLoader.shouldInterceptRequest(request.url)
@@ -94,18 +95,29 @@ class MainActivity : ComponentActivity() {
         val prefs = getSharedPreferences("jarvis_preferences", MODE_PRIVATE)
         if (prefs.getBoolean("daily_checkin_prompted", false)) return
         prefs.edit().putBoolean("daily_checkin_prompted", true).apply()
-        AlertDialog.Builder(this)
+        showDailyCheckInSettings(firstRun = true)
+    }
+
+    private fun showDailyCheckInSettings(firstRun: Boolean = false) {
+        val prefs = getSharedPreferences("jarvis_preferences", MODE_PRIVATE)
+        val enabled = prefs.getBoolean("daily_checkin_enabled", false)
+        val builder = AlertDialog.Builder(this)
             .setTitle("자비스의 일상 체크인")
-            .setMessage("하루 한 번 오전 10시에 가벼운 안부 알림을 보내드릴까요? 알림을 누르면 자비스와 바로 대화할 수 있어요.")
-            .setPositiveButton("알림 받기") { _, _ ->
+            .setMessage(if (enabled) "매일 오전 10시에 안부 알림을 보내고 있어요. 알림을 누르면 앱이 열리고, 구체를 눌러 대화를 시작할 수 있어요." else "하루 한 번 오전 10시에 가벼운 안부 알림을 받을까요? 알림을 누르면 앱이 열려 바로 대화를 시작할 수 있어요.")
+        if (enabled) {
+            builder.setPositiveButton("알림 끄기") { _, _ ->
+                DailyCheckInReceiver.cancel(this)
+            }
+        } else {
+            builder.setPositiveButton("알림 받기") { _, _ ->
                 if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                     notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                 } else {
                     DailyCheckInReceiver.schedule(this)
                 }
             }
-            .setNegativeButton("나중에", null)
-            .show()
+        }
+        builder.setNegativeButton(if (firstRun) "나중에" else "닫기", null).show()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
