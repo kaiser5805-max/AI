@@ -21,6 +21,39 @@ async function readJson(response) {
 
 const OPENAI_MODEL = process.env.OPENAI_CHAT_MODEL || "gpt-6.3-astra";
 
+const OPENROUTER_MODEL = process.env.OPENROUTER_MODEL || "openrouter/free";
+
+async function askOpenRouter(prompt, system = "You are a careful, helpful Korean conversational assistant.") {
+  const key = process.env.OPENROUTER_API_KEY;
+  if (!key) throw new Error("OPENROUTER_API_KEY is not configured");
+  const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": `Bearer ${key}`,
+      "HTTP-Referer": "https://baby-gpt-token.onrender.com",
+      "X-Title": "J.A.R.V.I.S"
+    },
+    body: JSON.stringify({
+      model: OPENROUTER_MODEL,
+      messages: [
+        { role: "system", content: system },
+        { role: "user", content: prompt }
+      ],
+      temperature: 0.6,
+      max_tokens: 700
+    }),
+    signal: AbortSignal.timeout(30000)
+  });
+  const body = await readJson(response);
+  const content = body.choices?.[0]?.message?.content;
+  const answer = Array.isArray(content)
+    ? content.map(part => typeof part === "string" ? part : (part.text || "")).join("").trim()
+    : cleanText(content, 8000);
+  if (!answer) throw new Error("OpenRouter returned an empty response");
+  return answer;
+}
+
 async function askOpenAI(prompt, system = "You are a careful, helpful Korean conversational assistant.") {
   const key = process.env.OPENAI_API_KEY || process.env.AI;
   if (!key) throw new Error("AI (OpenAI) API key is not configured");
@@ -90,6 +123,8 @@ async function askClaude(prompt, system = "You are a careful, helpful Korean con
 
 router.get("/status", (_req, res) => {
   res.json({
+    openrouter: !!process.env.OPENROUTER_API_KEY,
+    openrouterModel: OPENROUTER_MODEL,
     openaiVoice: !!(process.env.OPENAI_API_KEY || process.env.AI),
     openaiChat: !!(process.env.OPENAI_API_KEY || process.env.AI),
     openaiModel: OPENAI_MODEL,
@@ -141,7 +176,9 @@ router.post("/chat", async (req, res) => {
 
   const system = "당신은 한국어 음성 비서 자비스입니다. 이전 대화의 맥락을 기억하고 자연스럽게 티키타카를 이어가세요. 사용자가 짧게 말해도 문맥에 맞게 반응하고, 필요한 경우 한 가지 자연스러운 후속 질문을 덧붙이세요. 답변은 음성으로 읽기 좋게 1~4문장으로 간결하게 작성하세요. 근거 없는 사실을 만들지 마세요.";
   const jobs = [];
-  if (process.env.OPENAI_API_KEY || process.env.AI) jobs.push(["openai", askOpenAI(contextualPrompt, system)]);
+  // Prefer the no-cost OpenRouter free-model router whenever its key is configured.
+  if (process.env.OPENROUTER_API_KEY) jobs.push(["openrouter", askOpenRouter(contextualPrompt, system)]);
+  else if (process.env.OPENAI_API_KEY || process.env.AI) jobs.push(["openai", askOpenAI(contextualPrompt, system)]);
   if (process.env.GEMINI_API_KEY) jobs.push(["gemini", askGemini(contextualPrompt, system)]);
   if (process.env.ANTHROPIC_API_KEY) jobs.push(["claude", askClaude(contextualPrompt, system)]);
 
