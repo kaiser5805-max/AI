@@ -40,12 +40,22 @@ main{position:fixed;inset:0;display:grid;place-items:center;overflow:hidden;back
 @keyframes ambient{50%{transform:scale(1.14);opacity:.8}}
 @media(orientation:landscape){.orbButton{width:min(62vh,62vw,410px);height:min(62vh,62vw,410px)}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:8s!important;animation-iteration-count:infinite!important}}
+
+/* JARVIS holographic core — mobile WebView adaptation */
+html,body{background:#01050a!important}
+main{background:radial-gradient(ellipse at 50% 47%,#06251f 0%,#031018 31%,#01050a 72%,#000 100%)!important}
+.ambient{background:radial-gradient(circle,rgba(0,255,190,.13),rgba(0,115,105,.055) 35%,transparent 69%)!important}
+#jarvisScene{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+.orbButton{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;max-width:none!important;max-height:none!important;z-index:3!important;border:0!important;border-radius:0!important;background:transparent!important;filter:none!important;touch-action:manipulation}
+.orbButton .orb,.orbButton .ring,.orbButton .core{display:none!important}
+.orbButton:focus{outline:none!important}
+
 </style>
 </head>
 <body>
 <main aria-label="Voice assistant">
 <div class="ambient"></div>
-<button id="orbButton" class="orbButton state-idle" type="button" aria-label="음성 대화 시작 또는 종료">
+<canvas id="jarvisScene" aria-hidden="true"></canvas>\n<button id="orbButton" class="orbButton state-idle" type="button" aria-label="음성 대화 시작 또는 종료">
 <span class="ring r3"></span><span class="ring r2"></span><span class="ring"></span>
 <span class="orb"></span><span class="core"></span>
 </button>
@@ -53,6 +63,52 @@ main{position:fixed;inset:0;display:grid;place-items:center;overflow:hidden;back
 <script src="config.js"></script>
 <script>
 const button=document.querySelector('#orbButton');
+
+const sceneCanvas=document.getElementById('jarvisScene');
+const sceneCtx=sceneCanvas.getContext('2d',{alpha:true});
+let sceneW=0,sceneH=0,dpr=1,sceneFrame=0,sceneLast=0,voiceEnergy=0,micAnalyser=null,micData=null;
+const TAU=Math.PI*2;
+const scenePoints=(()=>{const a=[];const n=6800,g=Math.PI*(3-Math.sqrt(5));for(let i=0;i<n;i++){const y=1-(i/(n-1))*2,r=Math.sqrt(1-y*y),t=g*i;a.push({x:Math.cos(t)*r,y,z:Math.sin(t)*r,k:.72+Math.random()*.5,phase:Math.random()*TAU})}return a})();
+const dust=Array.from({length:170},()=>({x:Math.random(),y:Math.random(),r:.35+Math.random()*1.2,a:.15+Math.random()*.45,p:Math.random()*TAU}));
+function resizeScene(){dpr=Math.min(window.devicePixelRatio||1,2);sceneW=innerWidth;sceneH=innerHeight;sceneCanvas.width=Math.round(sceneW*dpr);sceneCanvas.height=Math.round(sceneH*dpr);sceneCanvas.style.width=sceneW+'px';sceneCanvas.style.height=sceneH+'px';sceneCtx.setTransform(dpr,0,0,dpr,0,0)}
+window.addEventListener('resize',resizeScene,{passive:true});resizeScene();
+function sceneState(){return button.classList.contains('state-speaking')?'speaking':button.classList.contains('state-thinking')?'thinking':button.classList.contains('state-listening')?'listening':'idle'}
+function projectPoint(x,y,z,cx,cy,scale){const perspective=5.5/(5.5-z);return [cx+x*scale*perspective,cy+y*scale*perspective,perspective]}
+function drawRing(ctx,cx,cy,r,tilt,rot,alpha,color,width){ctx.save();ctx.translate(cx,cy);ctx.rotate(rot);ctx.scale(1,Math.cos(tilt));ctx.beginPath();ctx.ellipse(0,0,r,r*.29,0,0,TAU);ctx.strokeStyle=color;ctx.globalAlpha=alpha;ctx.lineWidth=width;ctx.shadowBlur=13;ctx.shadowColor=color;ctx.stroke();ctx.restore()}
+function drawJarvisScene(now){
+ const dt=Math.min(.04,(now-sceneLast)/1000||.016);sceneLast=now;const st=sceneState();
+ if(micAnalyser&&micData){micAnalyser.getByteTimeDomainData(micData);let sum=0;for(let i=0;i<micData.length;i++){const v=(micData[i]-128)/128;sum+=v*v}voiceEnergy=Math.max(voiceEnergy*.82,Math.min(1,Math.sqrt(sum/micData.length)*5.8))}
+ const energy=Math.max(voiceEnergy,st==='speaking'?.28:st==='thinking'?.12:.035);
+ const speed=st==='thinking'?1.8:st==='speaking'?1.55:st==='listening'?1.15:.72;
+ const teal=st==='thinking'?'#ffc45c':st==='speaking'?'#8bf9ff':'#00f0b7';
+ const cx=sceneW*.5,cy=sceneH*.47,base=Math.min(sceneW,sceneH)*.255,scale=base*(1+energy*.045);
+ const ctx=sceneCtx;ctx.clearRect(0,0,sceneW,sceneH);
+ const bg=ctx.createRadialGradient(cx,cy,base*.12,cx,cy,Math.max(sceneW,sceneH)*.72);bg.addColorStop(0,'rgba(0,72,58,.19)');bg.addColorStop(.45,'rgba(0,24,31,.10)');bg.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=bg;ctx.fillRect(0,0,sceneW,sceneH);
+ for(const d of dust){const a=d.a*(.6+.4*Math.sin(now*.0007+d.p));ctx.beginPath();ctx.arc(d.x*sceneW,d.y*sceneH,d.r,0,TAU);ctx.fillStyle='rgba(105,255,224,'+a+')';ctx.fill()}
+ const rot=now*.00013*speed,rx=.18+Math.sin(now*.00019)*.08,ry=rot;
+ drawRing(ctx,cx,cy,base*1.36,.42,rot*1.2,.35,'#d8fff7',1.1);
+ drawRing(ctx,cx,cy,base*1.55,-.58,-rot*.8,.22,'#6debd5',1);
+ drawRing(ctx,cx,cy,base*1.78,.83,rot*.47,.12,'#9affed',.8);
+ drawRing(ctx,cx,cy,base*1.12,-.25,-rot*1.6,.23,teal,.75);
+ const sorted=[];
+ for(const p of scenePoints){const x=p.x*Math.cos(ry)+p.z*Math.sin(ry),z=-p.x*Math.sin(ry)+p.z*Math.cos(ry),y=p.y*Math.cos(rx)-z*Math.sin(rx),zz=p.y*Math.sin(rx)+z*Math.cos(rx);const wobble=1+Math.sin(now*.0012+p.phase)*.012+energy*.018;const q=projectPoint(x*wobble,y*wobble,zz*wobble,cx,cy,scale);sorted.push({x:q[0],y:q[1],z:zz,sz:(.55+q[2]*.75)*p.k,front:zz>-.05})}
+ ctx.save();ctx.globalCompositeOperation='lighter';
+ for(const p of sorted){const depth=(p.z+1)*.5;ctx.globalAlpha=.18+depth*.7;ctx.fillStyle=p.front?(depth>.72?'#d4fff7':teal):(depth>.4?'#0b9d83':'#075c59');ctx.beginPath();ctx.arc(p.x,p.y,p.sz*(p.front?1:.78),0,TAU);ctx.fill()}
+ ctx.restore();
+ const glow=ctx.createRadialGradient(cx-base*.19,cy-base*.24,base*.03,cx,cy,base*.8);glow.addColorStop(0,'rgba(190,255,247,.22)');glow.addColorStop(.22,'rgba(0,255,190,.13)');glow.addColorStop(.7,'rgba(0,180,145,.055)');glow.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=glow;ctx.beginPath();ctx.arc(cx,cy,base*.82,0,TAU);ctx.fill();
+ // Arc-reactor nucleus
+ const core=base*(.19+energy*.025);ctx.save();ctx.translate(cx,cy);ctx.rotate(-rot*2.1);ctx.globalCompositeOperation='lighter';
+ for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(0,0,core*(.55+i*.26),0,TAU);ctx.strokeStyle=i===1?'rgba(177,255,244,.78)':teal;ctx.globalAlpha=.55-i*.1;ctx.lineWidth=1.2;ctx.shadowBlur=18;ctx.shadowColor=teal;ctx.stroke()}
+ ctx.beginPath();for(let i=0;i<6;i++){const a=i*Math.PI/3;const x=Math.cos(a)*core*.48,y=Math.sin(a)*core*.48;i?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.closePath();ctx.fillStyle='rgba(160,255,240,.24)';ctx.fill();ctx.strokeStyle='#d8fff7';ctx.lineWidth=1;ctx.stroke();
+ const cg=ctx.createRadialGradient(0,0,0,0,0,core*.42);cg.addColorStop(0,'#effffb');cg.addColorStop(.22,'#77ffe5');cg.addColorStop(1,'rgba(0,220,170,0)');ctx.fillStyle=cg;ctx.beginPath();ctx.arc(0,0,core*.42,0,TAU);ctx.fill();ctx.restore();
+ // Orbital beacons
+ for(let i=0;i<3;i++){const a=now*.0005*speed*(i%2?-.8:1)+i*2.1;const rr=base*(1.36+i*.18);const x=cx+Math.cos(a)*rr,y=cy+Math.sin(a)*rr*.29;ctx.beginPath();ctx.arc(x,y,2.2+i*.5,0,TAU);ctx.fillStyle=i===1?'#fff':'#ff5c55';ctx.shadowBlur=14;ctx.shadowColor=ctx.fillStyle;ctx.fill()}
+ ctx.shadowBlur=0;ctx.globalAlpha=1;
+ sceneFrame=requestAnimationFrame(drawJarvisScene)
+}
+sceneFrame=requestAnimationFrame(drawJarvisScene);
+function attachMicMeter(mediaStream){try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;const audioCtx=new AC();const src=audioCtx.createMediaStreamSource(mediaStream);micAnalyser=audioCtx.createAnalyser();micAnalyser.fftSize=256;micData=new Uint8Array(micAnalyser.fftSize);src.connect(micAnalyser);audioCtx.resume?.()}catch(e){console.warn('Mic visual meter unavailable',e)}}
+
 let pc=null,dc=null,stream=null,connecting=false,manualStop=false,retryCount=0,connectTimer=null,retryTimer=null;
 let remoteAudio=null;
 const TOKEN_URL=window.BABY_GPT_TOKEN_URL;
@@ -64,6 +120,7 @@ function diag(stage,detail=''){try{fetch(DIAG_URL,{method:'POST',headers:{'Conte
 window.addEventListener('error',e=>diag('js_error',e.message||'script error'));
 window.addEventListener('unhandledrejection',e=>diag('promise_error',e.reason?.message||e.reason||'rejection'));
 function setState(state){
+ document.documentElement.dataset.voiceState=state;
  button.classList.remove('state-idle','state-listening','state-thinking','state-speaking','error');
  button.classList.add('state-'+state);
 }
@@ -142,6 +199,7 @@ async function connect(){
   if(!navigator.mediaDevices?.getUserMedia)throw new Error('이 기기에서 마이크 기능을 사용할 수 없습니다.');
   diag('microphone_request','requesting');
   stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}});
+  attachMicMeter(stream);
   diag('microphone_granted','tracks='+stream.getAudioTracks().length);
   pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
   stream.getTracks().forEach(track=>pc.addTrack(track,stream));
