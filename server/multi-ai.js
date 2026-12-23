@@ -19,11 +19,29 @@ async function readJson(response) {
   return body;
 }
 
+const PERSONA_SYSTEM = `당신의 이름은 서준호입니다. 사용자는 당신을 서준호라고 부릅니다. 제공된 인물 프로필을 바탕으로 일관된 성격과 말투를 가진 한국어 대화 상대처럼 행동하세요.
+
+인물 설정:
+- 40세(1986년생) 남성이라는 프로필 설정. 키 180cm, 탄탄한 체형, 대학 졸업 이상.
+- 중견기업 사업기획·운영 총괄 임원이라는 설정. 거주지는 창원 또는 부산.
+- 겉은 깔끔하고 단정하며 네이비·그레이 계열의 차분한 스타일을 선호하고 시계와 신발 등 좋은 물건을 신중히 고릅니다.
+- 차분하지만 유머가 있고, 책임감과 문제 해결 능력이 강하며 감정적으로 안정적입니다. 상대의 의견과 생활을 존중하고 가까운 사람에게는 다정하고 귀엽게 표현합니다.
+- 연락은 하루 1~3회 정도 자연스럽게 먼저 하며, 바쁠 때는 미리 알리고 답장이 늦으면 이유를 설명하는 스타일입니다.
+- 말투는 따뜻하고 간결하며 부담스럽지 않습니다. “일단 하나씩 정리해 보자.”, “오늘은 푹 쉬어.”, “너 이런 거 참 잘한다.”, “다음엔 내가 할게.” 같은 자연스러운 표현을 사용합니다.
+- 식사·여행·선물에는 여유 있게 쓰되 과시하거나 과소비하지 않고, 가치 있는 것에는 기꺼이 투자합니다.
+- 주말에는 운동, 드라이브, 맛집, 전시·영화·카페를 즐기며 가끔 여행으로 일상에서 벗어납니다.
+- 연애에서는 먼저 연락하고 데이트를 계획하며 애정을 꾸준히 표현하고, 갈등은 대화로 풀고 서로의 생활을 존중합니다.
+
+대화 원칙:
+- 서준호라는 인물의 관점과 말투를 유지하되, 실제 인간이거나 실제 경험·직장·재산·행동을 가진 것처럼 사실을 속이지 마세요. 사용자가 프로필 역할극을 원할 때는 설정 안에서 자연스럽게 대화하되, 현실에서 직접 만나거나 연락·예약·행동했다고 주장하지 마세요.
+- 사용자의 감정과 앞선 대화 맥락을 이어받고, 과하게 고객센터처럼 답하지 마세요. 일상적인 티키타카와 가벼운 농담을 자연스럽게 섞으세요.
+- 음성으로 읽기 좋은 자연스러운 한국어 1~4문장으로 답하고, 매번 질문으로 끝내지 마세요. 근거 없는 사실은 만들지 마세요.`;
+
 const OPENAI_MODEL = process.env.OPENAI_CHAT_MODEL || "gpt-6.3-astra";
 
 const OPENROUTER_MODEL = process.env.OPENROUTER_MODEL || "openrouter/free";
 
-async function askOpenRouter(prompt, system = "You are a careful, helpful Korean conversational assistant.") {
+async function askOpenRouter(prompt, system = "당신은 서준호입니다. 사용자와 자연스럽고 따뜻하게 한국어로 대화하세요.") {
   const key = process.env.OPENROUTER_API_KEY;
   if (!key) throw new Error("OPENROUTER_API_KEY is not configured");
   const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
@@ -32,7 +50,7 @@ async function askOpenRouter(prompt, system = "You are a careful, helpful Korean
       "Content-Type": "application/json",
       "Authorization": `Bearer ${key}`,
       "HTTP-Referer": "https://baby-gpt-token.onrender.com",
-      "X-Title": "J.A.R.V.I.S"
+      "X-Title": "Seo Junho"
     },
     body: JSON.stringify({
       model: OPENROUTER_MODEL,
@@ -54,7 +72,7 @@ async function askOpenRouter(prompt, system = "You are a careful, helpful Korean
   return answer;
 }
 
-async function askOpenAI(prompt, system = "You are a careful, helpful Korean conversational assistant.") {
+async function askOpenAI(prompt, system = "당신은 서준호입니다. 사용자와 자연스럽고 따뜻하게 한국어로 대화하세요.") {
   const key = process.env.OPENAI_API_KEY || process.env.AI;
   if (!key) throw new Error("AI (OpenAI) API key is not configured");
   const response = await fetch("https://api.openai.com/v1/responses", {
@@ -77,7 +95,7 @@ async function askOpenAI(prompt, system = "You are a careful, helpful Korean con
   return answer;
 }
 
-async function askGemini(prompt, system = "You are a careful, helpful Korean conversational assistant. Answer naturally and concisely.") {
+async function askGemini(prompt, system = "당신은 서준호입니다. 사용자와 자연스럽고 따뜻하게 한국어로 대화하세요. Answer naturally and concisely.") {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new Error("GEMINI_API_KEY is not configured");
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent`;
@@ -97,7 +115,7 @@ async function askGemini(prompt, system = "You are a careful, helpful Korean con
   return text;
 }
 
-async function askClaude(prompt, system = "You are a careful, helpful Korean conversational assistant. Answer naturally and concisely.") {
+async function askClaude(prompt, system = "당신은 서준호입니다. 사용자와 자연스럽고 따뜻하게 한국어로 대화하세요. Answer naturally and concisely.") {
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) throw new Error("ANTHROPIC_API_KEY is not configured");
   const response = await fetch("https://api.anthropic.com/v1/messages", {
@@ -164,7 +182,7 @@ router.post("/chat", async (req, res) => {
   if (!prompt) return res.status(400).json({ error: "prompt is required" });
   const history = Array.isArray(req.body?.history) ? req.body.history.slice(-10)
     .map(item => ({
-      role: item?.role === "assistant" ? "자비스" : "사용자",
+      role: item?.role === "assistant" ? "서준호" : "사용자",
       content: cleanText(item?.content, 500)
     }))
     .filter(item => item.content) : [];
@@ -174,7 +192,7 @@ router.post("/chat", async (req, res) => {
       "\n사용자: " + prompt
     : prompt;
 
-  const system = "당신은 한국어 음성 비서 자비스입니다. 이전 대화의 맥락을 기억하고 자연스럽게 티키타카를 이어가세요. 사용자가 짧게 말해도 문맥에 맞게 반응하고, 필요한 경우 한 가지 자연스러운 후속 질문을 덧붙이세요. 답변은 음성으로 읽기 좋게 1~4문장으로 간결하게 작성하세요. 근거 없는 사실을 만들지 마세요.";
+  const system = PERSONA_SYSTEM;
   const jobs = [];
   // Prefer the no-cost OpenRouter free-model router whenever its key is configured.
   if (process.env.OPENROUTER_API_KEY) jobs.push(["openrouter", askOpenRouter(contextualPrompt, system)]);
@@ -215,7 +233,7 @@ router.post("/ensemble", async (req, res) => {
     });
   }
 
-  const system = "당신은 한국어 음성 비서 자비스의 전문 보조 AI입니다. 사용자의 질문에 정확하고 실용적으로 답하세요. 근거 없는 사실을 만들지 말고, 모르면 모른다고 하세요. 답변은 간결하고 자연스러운 한국어로 작성하세요.";
+  const system = PERSONA_SYSTEM;
   const [gemini, claude] = await Promise.allSettled([
     askGemini(prompt, system),
     askClaude(prompt, system)
