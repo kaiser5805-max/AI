@@ -61,7 +61,7 @@ app.post("/token", rateLimit, async (_req, res) => {
         session: {
           type: "realtime",
           model: "gpt-realtime-2.1",
-          audio: { output: { voice: "shimmer" } }
+          audio: { output: { voice: "marin" } }
         }
       })
     });
