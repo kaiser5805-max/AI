@@ -62,6 +62,21 @@ function setState(state){
  button.classList.add('state-'+state);
 }
 function clearConnectTimer(){if(connectTimer){clearTimeout(connectTimer);connectTimer=null}}
+function waitForIceGatheringComplete(peer,timeoutMs=12000){
+ if(peer.iceGatheringState==='complete')return Promise.resolve();
+ return new Promise((resolve,reject)=>{
+  let settled=false;
+  const finish=(error)=>{
+   if(settled)return;settled=true;clearTimeout(timer);
+   peer.removeEventListener('icegatheringstatechange',check);
+   if(error)reject(error);else resolve();
+  };
+  const check=()=>{if(peer.iceGatheringState==='complete')finish()};
+  const timer=setTimeout(()=>finish(new Error('ICE 후보 수집 시간 초과')),timeoutMs);
+  peer.addEventListener('icegatheringstatechange',check);
+  check();
+ });
+}
 function cleanup(){
  clearConnectTimer();
  if(dc){dc.onopen=dc.onclose=dc.onerror=dc.onmessage=null;try{dc.close()}catch(_){}dc=null}
@@ -184,8 +199,11 @@ async function connect(){
   connectTimer=setTimeout(()=>fail(new Error('Voice connection timed out')),25000);
   const offer=await pc.createOffer();
   await pc.setLocalDescription(offer);
+  await waitForIceGatheringComplete(pc);
+  const localSdp=pc.localDescription?.sdp;
+  if(!localSdp)throw new Error('WebRTC SDP를 만들지 못했습니다.');
   const answer=await fetch('https://api.openai.com/v1/realtime/calls',{
-   method:'POST',headers:{Authorization:'Bearer '+ephemeral,'Content-Type':'application/sdp'},body:offer.sdp
+   method:'POST',headers:{Authorization:'Bearer '+ephemeral,'Content-Type':'application/sdp'},body:localSdp
   });
   if(!answer.ok)throw new Error('Realtime 연결 실패: '+answer.status+' '+(await answer.text()).slice(0,240));
   await pc.setRemoteDescription({type:'answer',sdp:await answer.text()});
