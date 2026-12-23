@@ -197,7 +197,7 @@ function setState(state){
  button.classList.remove('state-idle','state-listening','state-thinking','state-speaking','error');
  button.classList.add('state-'+state);
 }
-window.junhoOnNativeListening=()=>{nativeActive=true;setState('listening');setCaption('말씀하세요. 듣고 있어요.')};
+window.jarvisOnNativeListening=()=>{nativeActive=true;setState('listening');setCaption('말씀하세요. 듣고 있어요.')};
 window.jarvisOnTtsFinished=()=>{setState('listening');setCaption('더 필요한 게 있으면 이어서 말씀하세요.');diag('native_tts_finished')};
 window.jarvisOnNativeError=(message)=>{diag('native_speech_error',message);setState('idle');setCaption(String(message||'음성 인식 오류'));console.warn('Native speech:',message)};
 window.jarvisOnSpeech=async(transcript)=>{
