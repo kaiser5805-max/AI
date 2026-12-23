@@ -118,24 +118,32 @@ class MainActivity : ComponentActivity() {
                     if (nativeEnabled) mainHandler.postDelayed({ startNativeRecognition() }, 500)
                     return@TextToSpeech
                 }
-                textToSpeech?.setSpeechRate(1.0f)
-                val queued = pendingSpeechText
-                pendingSpeechText = null
-                if (!queued.isNullOrBlank()) mainHandler.post { speakText(queued) }
+                // A lower pitch and measured rate give a warm, masculine mid-low Korean delivery.
+                textToSpeech?.setPitch(0.78f)
+                textToSpeech?.setSpeechRate(0.92f)
                 textToSpeech?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                    override fun onStart(utteranceId: String?) {}
+                    override fun onStart(utteranceId: String?) {
+                        runOnUiThread { web.evaluateJavascript("window.jarvisOnTtsStarted?.()", null) }
+                    }
                     override fun onDone(utteranceId: String?) {
                         runOnUiThread {
                             web.evaluateJavascript("window.jarvisOnTtsFinished?.()", null)
                             nativeSpeaking = false
-                            if (nativeEnabled && !isFinishing) startNativeRecognition()
+                            if (nativeEnabled && !isFinishing) mainHandler.postDelayed({ startNativeRecognition() }, 250)
                         }
                     }
                     @Deprecated("Deprecated in Java")
                     override fun onError(utteranceId: String?) {
-                        runOnUiThread { nativeSpeaking = false; if (nativeEnabled && !isFinishing) startNativeRecognition() }
+                        runOnUiThread {
+                            nativeSpeaking = false
+                            web.evaluateJavascript("window.jarvisOnNativeError?.('음성 재생에 실패했어요. 한국어 TTS 음성 데이터를 확인해 주세요.')", null)
+                            if (nativeEnabled && !isFinishing) mainHandler.postDelayed({ startNativeRecognition() }, 500)
+                        }
                     }
                 })
+                val queued = pendingSpeechText
+                pendingSpeechText = null
+                if (!queued.isNullOrBlank()) mainHandler.post { speakText(queued) }
             }
         }
     }
@@ -154,7 +162,12 @@ class MainActivity : ComponentActivity() {
             initializeTextToSpeech()
             return
         }
-        val result = textToSpeech?.speak(safeText, TextToSpeech.QUEUE_FLUSH, null, "jarvis-${System.currentTimeMillis()}")
+        val utteranceId = "junho-${System.currentTimeMillis()}"
+        val params = Bundle().apply {
+            putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1.0f)
+            putFloat(TextToSpeech.Engine.KEY_PARAM_PAN, 0.0f)
+        }
+        val result = textToSpeech?.speak(safeText, TextToSpeech.QUEUE_FLUSH, params, utteranceId)
         if (result == TextToSpeech.ERROR) {
             nativeSpeaking = false
             web.evaluateJavascript("window.jarvisOnNativeError?.('한국어 음성 출력에 실패했습니다.')", null)
