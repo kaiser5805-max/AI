@@ -153,7 +153,7 @@ async function connect(){
      setState('listening');break;
     case 'input_audio_buffer.speech_stopped':
      setState('thinking');
-     if(dc&&dc.readyState==='open')dc.send(JSON.stringify({type:'response.create'}));
+     if(dc&&dc.readyState==='open')dc.send(JSON.stringify({type:'response.create',response:{output_modalities:['audio']}}));
      break;
     case 'conversation.item.input_audio_transcription.completed':
      console.info('Recognized speech:',data.transcript||'');setState('thinking');break;
@@ -167,11 +167,17 @@ async function connect(){
     case 'response.audio.done':
     case 'response.output_audio.done':
     case 'response.done':
-     setState('listening');break;
+     if(data.response?.status==='failed'||data.response?.status_details?.error){console.error('Voice response failed:',data.response?.status_details?.error||data.response);setState('listening')}
+     else setState('listening');
+     break;
+    case 'response.output_audio_transcript.done':
+     console.info('Assistant spoken response:',data.transcript||'');break;
+    case 'response.audio_transcript.done':
+     console.info('Assistant spoken response:',data.transcript||'');break;
     case 'error':
      console.error('Realtime API error:',data.error);
      if(data.error?.code==='session_expired')fail(new Error('Voice session expired'));
-     else setState('listening');
+     else {setState('listening');if(data.error?.event_id)console.error('Failed event id:',data.error.event_id)}
      break;
    }
   };
