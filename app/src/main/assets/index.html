@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#02040c">
-<title></title>
+<title>서준호</title>
 <style>
 :root{color-scheme:dark}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -111,16 +111,16 @@ main{background:radial-gradient(ellipse at 50% 43%,#102a4b 0%,#091525 34%,#040a1
 <span class="orb"></span><span class="core"></span>
 <div class="hud" aria-hidden="true">
  <header class="topbar">
-  <div class="brandmark"><span class="brandglyph">✳</span><span class="brandname">A U R A</span><span class="brandtag">PERSONAL INTELLIGENCE</span></div>
+  <div class="brandmark"><span class="brandglyph">✳</span><span class="brandname">서 준 호</span><span class="brandtag">YOUR PERSONAL COMPANION</span></div>
   <div class="connection"><i></i><span>PRIVATE SESSION</span></div>
  </header>
- <div class="centerMeta"><span class="eyebrow">VOICE COMPANION</span><span class="centerLine"></span><span class="eyebrow">01 / ALWAYS HERE</span></div>
+ <div class="centerMeta"><span class="eyebrow">SEO JUNHO</span><span class="centerLine"></span><span class="eyebrow">01 / HERE WITH YOU</span></div>
  <div class="hudBottom">
-  <div class="statePill"><i class="stateDot"></i><span id="hudState" class="hudState">READY WHEN YOU ARE</span></div>
-  <div id="hudCaption" class="hudCaption">무엇이든 편하게 이야기해 주세요.</div>
+  <div class="statePill"><i class="stateDot"></i><span id="hudState" class="hudState">준호가 기다리고 있어요</span></div>
+  <div id="hudCaption" class="hudCaption">오늘은 어땠어? 편하게 얘기해 봐.</div>
   <div class="voicePanel"><div class="voiceLabel"><span>VOICE INPUT</span><span class="voiceLive">● LIVE</span></div><div class="hudWave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="voiceHint">화면을 터치하면 대화를 멈출 수 있어요</div></div>
  </div>
- <div class="bottomNote"><span>DESIGNED TO LISTEN</span><span>SECURE · PERSONAL · ADAPTIVE</span></div>
+ <div class="bottomNote"><span>SEO JUNHO</span><span>CALM · WARM · RELIABLE</span></div>
 </div>
 </button>
 </main>
@@ -191,13 +191,13 @@ const conversationHistory=[];
 function diag(stage,detail=''){try{fetch(DIAG_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({stage,detail:String(detail).slice(0,180),ua:navigator.userAgent.slice(0,100),online:navigator.onLine,media:true}),keepalive:true}).catch(()=>{})}catch(_){}}
 function setCaption(value){const node=document.getElementById('hudCaption');if(node)node.textContent=String(value||'').slice(0,140)}
 function setState(state){
- const labels={idle:'READY WHEN YOU ARE',listening:'I’M LISTENING',thinking:'THINKING IT THROUGH',speaking:'SPEAKING WITH YOU'};
+ const labels={idle:'READY WHEN YOU ARE',listening:'듣고 있어',thinking:'잠깐 생각 중',speaking:'이야기하는 중'};
  const node=document.getElementById('hudState');if(node)node.textContent=labels[state]||'SYSTEM STANDBY';
  document.documentElement.dataset.voiceState=state;
  button.classList.remove('state-idle','state-listening','state-thinking','state-speaking','error');
  button.classList.add('state-'+state);
 }
-window.jarvisOnNativeListening=()=>{nativeActive=true;setState('listening');setCaption('말씀하세요. 듣고 있어요.')};
+window.junhoOnNativeListening=()=>{nativeActive=true;setState('listening');setCaption('말씀하세요. 듣고 있어요.')};
 window.jarvisOnTtsFinished=()=>{setState('listening');setCaption('더 필요한 게 있으면 이어서 말씀하세요.');diag('native_tts_finished')};
 window.jarvisOnNativeError=(message)=>{diag('native_speech_error',message);setState('idle');setCaption(String(message||'음성 인식 오류'));console.warn('Native speech:',message)};
 window.jarvisOnSpeech=async(transcript)=>{
