@@ -1,12 +1,14 @@
 package com.babygpt.voice
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.app.AlertDialog
 import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.view.WindowManager
+import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
 import android.webkit.WebView
@@ -27,8 +29,10 @@ class MainActivity : ComponentActivity() {
     private val audioPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             val request = pendingRequest
-            if (granted && request != null) request.grant(request.resources)
-            else request?.deny()
+            if (granted) {
+                startListeningService()
+                request?.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
+            } else request?.deny()
             pendingRequest = null
         }
 
@@ -36,6 +40,15 @@ class MainActivity : ComponentActivity() {
         WebViewAssetLoader.Builder()
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
             .build()
+    }
+
+    private fun startListeningService() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return
+        ContextCompat.startForegroundService(this, Intent(this, ListeningService::class.java))
+    }
+
+    private fun stopListeningService() {
+        stopService(Intent(this, ListeningService::class.java))
     }
 
     @Suppress("DEPRECATION")
@@ -59,6 +72,10 @@ class MainActivity : ComponentActivity() {
         web.settings.domStorageEnabled = true
         web.settings.mediaPlaybackRequiresUserGesture = false
         web.settings.allowFileAccess = false
+        web.addJavascriptInterface(object {
+            @JavascriptInterface
+            fun stopListening() { runOnUiThread { stopListeningService() } }
+        }, "JarvisNative")
         web.setOnLongClickListener { showDailyCheckInSettings(); true }
         web.webViewClient = object : android.webkit.WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, request: android.webkit.WebResourceRequest) =
@@ -73,6 +90,7 @@ class MainActivity : ComponentActivity() {
                     } else if (ContextCompat.checkSelfPermission(
                             this@MainActivity, Manifest.permission.RECORD_AUDIO
                         ) == PackageManager.PERMISSION_GRANTED) {
+                        startListeningService()
                         request.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
                     } else {
                         pendingRequest?.deny()
@@ -105,16 +123,12 @@ class MainActivity : ComponentActivity() {
             .setTitle("자비스의 일상 체크인")
             .setMessage(if (enabled) "매일 오전 10시에 안부 알림을 보내고 있어요. 알림을 누르면 앱이 열리고, 구체를 눌러 대화를 시작할 수 있어요." else "하루 한 번 오전 10시에 가벼운 안부 알림을 받을까요? 알림을 누르면 앱이 열려 바로 대화를 시작할 수 있어요.")
         if (enabled) {
-            builder.setPositiveButton("알림 끄기") { _, _ ->
-                DailyCheckInReceiver.cancel(this)
-            }
+            builder.setPositiveButton("알림 끄기") { _, _ -> DailyCheckInReceiver.cancel(this) }
         } else {
             builder.setPositiveButton("알림 받기") { _, _ ->
                 if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                     notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                } else {
-                    DailyCheckInReceiver.schedule(this)
-                }
+                } else DailyCheckInReceiver.schedule(this)
             }
         }
         builder.setNegativeButton(if (firstRun) "나중에" else "닫기", null).show()
