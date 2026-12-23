@@ -50,6 +50,30 @@ main{background:radial-gradient(ellipse at 50% 47%,#06251f 0%,#031018 31%,#01050
 .orbButton .orb,.orbButton .ring,.orbButton .core{display:none!important}
 .orbButton:focus{outline:none!important}
 
+
+/* Precision holographic command HUD */
+.hud{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 30px) 25px calc(env(safe-area-inset-bottom) + 30px);color:#c8fff3;text-align:left;pointer-events:none;font-family:ui-sans-serif,system-ui,sans-serif}
+.hudTop{display:flex;align-items:center;justify-content:space-between;gap:16px;opacity:.92}
+.hudBrand{font-size:11px;letter-spacing:.34em;font-weight:650;text-shadow:0 0 14px rgba(0,255,205,.65)}
+.hudVersion{font-size:8px;letter-spacing:.2em;color:rgba(146,255,231,.52)}
+.hudRule{height:1px;margin-top:13px;background:linear-gradient(90deg,rgba(0,255,197,.65),rgba(0,255,197,.12) 58%,transparent)}
+.hudCorners{position:absolute;inset:17% 7% 18%;border-left:1px solid rgba(0,255,197,.13);border-right:1px solid rgba(0,255,197,.13)}
+.hudCorners:before,.hudCorners:after{content:"";position:absolute;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(0,255,197,.15),transparent)}
+.hudCorners:before{top:0}.hudCorners:after{bottom:0}
+.hudSide{position:absolute;top:50%;font-size:8px;letter-spacing:.22em;color:rgba(125,255,226,.46);writing-mode:vertical-rl;transform:translateY(-50%)}
+.hudSide.left{left:12px}.hudSide.right{right:12px;transform:translateY(-50%) rotate(180deg)}
+.hudBottom{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.hudState{font-size:10px;letter-spacing:.34em;font-weight:700;color:#baffee;text-shadow:0 0 16px rgba(0,255,198,.65)}
+.hudCaption{max-width:min(82vw,480px);min-height:20px;font-size:13px;line-height:1.55;letter-spacing:.02em;color:rgba(220,255,248,.78);text-shadow:0 1px 10px #001c19}
+.hudWave{height:22px;display:flex;align-items:center;justify-content:center;gap:3px}
+.hudWave i{display:block;width:2px;height:4px;border-radius:2px;background:#63f9d7;opacity:.55;box-shadow:0 0 8px #00eab8;animation:wavebar .8s ease-in-out infinite alternate}
+.hudWave i:nth-child(3n){animation-delay:-.35s}.hudWave i:nth-child(2n){animation-delay:-.58s}.hudWave i:nth-child(4n){animation-delay:-.18s}
+@keyframes wavebar{from{height:3px;opacity:.3}to{height:19px;opacity:.95}}
+.orbButton.state-idle .hudWave i{animation-play-state:paused;height:3px;opacity:.25}
+.orbButton.state-thinking .hudState{color:#ffd48b;text-shadow:0 0 16px rgba(255,188,88,.7)}
+.orbButton.state-speaking .hudState{color:#d9ffff;text-shadow:0 0 18px #55eaff}
+@media(max-height:650px){.hud{padding-top:calc(env(safe-area-inset-top) + 18px);padding-bottom:calc(env(safe-area-inset-bottom) + 16px)}.hudCorners{inset:14% 7% 16%}.hudCaption{font-size:11px}}
+@media(min-width:700px){.hud{padding-left:48px;padding-right:48px}.hudBrand{font-size:13px}.hudCaption{font-size:15px}}
 </style>
 </head>
 <body>
@@ -59,6 +83,11 @@ main{background:radial-gradient(ellipse at 50% 47%,#06251f 0%,#031018 31%,#01050
 <button id="orbButton" class="orbButton state-idle" type="button" aria-label="음성 대화 시작 또는 종료">
 <span class="ring r3"></span><span class="ring r2"></span><span class="ring"></span>
 <span class="orb"></span><span class="core"></span>
+<div class="hud" aria-hidden="true">
+ <div><div class="hudTop"><span class="hudBrand">J.A.R.V.I.S</span><span class="hudVersion">PERSONAL INTELLIGENCE · MK IV</span></div><div class="hudRule"></div></div>
+ <div class="hudCorners"></div><div class="hudSide left">NEURAL INTERFACE / 01</div><div class="hudSide right">VOICE CHANNEL / SECURE</div>
+ <div class="hudBottom"><div id="hudState" class="hudState">SYSTEM STANDBY</div><div id="hudCaption" class="hudCaption">음성 대화를 준비하고 있어요</div><div class="hudWave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+</div>
 </button>
 </main>
 <script src="config.js"></script>
@@ -114,32 +143,35 @@ const DIAG_URL='https://baby-gpt-token.onrender.com/diag';
 const AI_CHAT_URL='https://baby-gpt-token.onrender.com/ai/chat';
 let nativeActive=false,chatBusy=false;
 function diag(stage,detail=''){try{fetch(DIAG_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({stage,detail:String(detail).slice(0,180),ua:navigator.userAgent.slice(0,100),online:navigator.onLine,media:true}),keepalive:true}).catch(()=>{})}catch(_){}}
+function setCaption(value){const node=document.getElementById('hudCaption');if(node)node.textContent=String(value||'').slice(0,140)}
 function setState(state){
+ const labels={idle:'SYSTEM STANDBY',listening:'LISTENING',thinking:'PROCESSING',speaking:'SPEAKING'};
+ const node=document.getElementById('hudState');if(node)node.textContent=labels[state]||'SYSTEM STANDBY';
  document.documentElement.dataset.voiceState=state;
  button.classList.remove('state-idle','state-listening','state-thinking','state-speaking','error');
  button.classList.add('state-'+state);
 }
-window.jarvisOnNativeListening=()=>{nativeActive=true;setState('listening')};
-window.jarvisOnTtsFinished=()=>{setState('listening');diag('native_tts_finished')};
-window.jarvisOnNativeError=(message)=>{diag('native_speech_error',message);setState('idle');console.warn('Native speech:',message)};
+window.jarvisOnNativeListening=()=>{nativeActive=true;setState('listening');setCaption('말씀하세요. 듣고 있어요.')};
+window.jarvisOnTtsFinished=()=>{setState('listening');setCaption('더 필요한 게 있으면 이어서 말씀하세요.');diag('native_tts_finished')};
+window.jarvisOnNativeError=(message)=>{diag('native_speech_error',message);setState('idle');setCaption(String(message||'음성 인식 오류'));console.warn('Native speech:',message)};
 window.jarvisOnSpeech=async(transcript)=>{
  const prompt=String(transcript||'').trim();
  if(!prompt||chatBusy)return;
- chatBusy=true;setState('thinking');diag('native_speech_recognized',prompt.slice(0,100));
+ chatBusy=true;setState('thinking');setCaption('“'+prompt+'”');diag('native_speech_recognized',prompt.slice(0,100));
  try{
   const response=await fetch(AI_CHAT_URL,{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({prompt})});
   const result=await response.json();
   if(!response.ok)throw new Error(result.error||('AI 서버 오류 '+response.status));
   const answer=String(result.answer||'').trim();
   if(!answer)throw new Error('AI가 빈 답변을 반환했습니다.');
-  diag('native_ai_answer','provider='+String(result.provider||'unknown'));
+  diag('native_ai_answer','provider='+String(result.provider||'unknown'));setCaption(answer);
   setState('speaking');
   if(window.JarvisNative?.speak)window.JarvisNative.speak(answer);
   else throw new Error('기기 음성 출력 모듈을 찾을 수 없습니다.');
  }catch(error){
   diag('native_chat_failed',error?.message||error);
   console.error('Jarvis chat failed:',error);
-  setState('listening');
+  setState('listening');setCaption(error?.message||'AI 연결을 확인하고 있어요');
   if(window.JarvisNative?.speak)window.JarvisNative.speak('지금은 AI 서버에 연결할 수 없어요. 서버의 Gemini와 Claude 연결 상태를 확인해 주세요.');
  }finally{chatBusy=false}
 };
