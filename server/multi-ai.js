@@ -19,6 +19,31 @@ async function readJson(response) {
   return body;
 }
 
+const OPENAI_MODEL = process.env.OPENAI_CHAT_MODEL || "gpt-6.3-astra";
+
+async function askOpenAI(prompt, system = "You are a careful, helpful Korean conversational assistant.") {
+  const key = process.env.OPENAI_API_KEY || process.env.AI;
+  if (!key) throw new Error("AI (OpenAI) API key is not configured");
+  const response = await fetch("https://api.openai.com/v1/responses", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Authorization": `Bearer ${key}` },
+    body: JSON.stringify({
+      model: OPENAI_MODEL,
+      instructions: system,
+      input: prompt,
+      max_output_tokens: 700,
+      store: false
+    }),
+    signal: AbortSignal.timeout(25000)
+  });
+  const body = await readJson(response);
+  const answer = (body.output || []).flatMap(item =>
+    item.type === "message" ? (item.content || []).filter(part => part.type === "output_text").map(part => part.text || "") : []
+  ).join("").trim();
+  if (!answer) throw new Error("OpenAI returned an empty response");
+  return answer;
+}
+
 async function askGemini(prompt, system = "You are a careful, helpful Korean conversational assistant. Answer naturally and concisely.") {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new Error("GEMINI_API_KEY is not configured");
@@ -65,7 +90,7 @@ async function askClaude(prompt, system = "You are a careful, helpful Korean con
 
 router.get("/status", (_req, res) => {
   res.json({
-    openaiVoice: !!(process.env.OPENAI_API_KEY || process.env.AI),
+    openaiVoice: !!(process.env.OPENAI_API_KEY || process.env.AI),\n    openaiChat: !!(process.env.OPENAI_API_KEY || process.env.AI),\n    openaiModel: OPENAI_MODEL,
     gemini: !!process.env.GEMINI_API_KEY,
     claude: !!process.env.ANTHROPIC_API_KEY,
     geminiModel: GEMINI_MODEL,
@@ -117,7 +142,7 @@ router.post("/chat", async (req, res) => {
   if (process.env.GEMINI_API_KEY) jobs.push(["gemini", askGemini(contextualPrompt, system)]);
   if (process.env.ANTHROPIC_API_KEY) jobs.push(["claude", askClaude(contextualPrompt, system)]);
 
-  if (!jobs.length) return res.status(503).json({ error: "Gemini 또는 Claude API 키가 서버에 설정되지 않았습니다." });
+  if (!jobs.length) return res.status(503).json({ error: "OpenAI, Gemini 또는 Claude API 키가 서버에 설정되지 않았습니다." });
 
   const attempts = jobs.map(([provider, promise]) =>
     promise.then(answer => ({ provider, answer })).catch(error => {
