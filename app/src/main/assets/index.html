@@ -143,6 +143,7 @@ const DIAG_URL='https://baby-gpt-token.onrender.com/diag';
 const AI_CHAT_URL='https://baby-gpt-token.onrender.com/ai/chat';
 const AI_STATUS_URL='https://baby-gpt-token.onrender.com/ai/status';
 let nativeActive=false,chatBusy=false;
+const conversationHistory=[];
 function diag(stage,detail=''){try{fetch(DIAG_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({stage,detail:String(detail).slice(0,180),ua:navigator.userAgent.slice(0,100),online:navigator.onLine,media:true}),keepalive:true}).catch(()=>{})}catch(_){}}
 function setCaption(value){const node=document.getElementById('hudCaption');if(node)node.textContent=String(value||'').slice(0,140)}
 function setState(state){
@@ -159,13 +160,17 @@ window.jarvisOnSpeech=async(transcript)=>{
  const prompt=String(transcript||'').trim();
  if(!prompt||chatBusy)return;
  chatBusy=true;setState('thinking');setCaption('“'+prompt+'”');diag('native_speech_recognized',prompt.slice(0,100));
+ const history=conversationHistory.slice(-10);
+ conversationHistory.push({role:'user',content:prompt});
  try{
-  const response=await fetch(AI_CHAT_URL,{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({prompt})});
+  const response=await fetch(AI_CHAT_URL,{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({prompt,history})});
   const result=await response.json();
   if(!response.ok)throw new Error(result.error||('AI 서버 오류 '+response.status));
   const answer=String(result.answer||'').trim();
   if(!answer)throw new Error('AI가 빈 답변을 반환했습니다.');
   diag('native_ai_answer','provider='+String(result.provider||'unknown'));setCaption(answer);
+  conversationHistory.push({role:'assistant',content:answer});
+  if(conversationHistory.length>20)conversationHistory.splice(0,conversationHistory.length-20);
   setState('speaking');
   if(window.JarvisNative?.speak)window.JarvisNative.speak(answer);
   else throw new Error('기기 음성 출력 모듈을 찾을 수 없습니다.');
