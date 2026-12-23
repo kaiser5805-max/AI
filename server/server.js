@@ -4,7 +4,6 @@ import multiAiRouter from "./multi-ai.js";
 const app = express();
 app.set("trust proxy", 1);
 app.use(express.json({ limit: "8kb" }));
-app.use("/ai", multiAiRouter);
 
 const allowedOrigin = "https://appassets.androidplatform.net";
 const requests = new Map();
@@ -28,6 +27,8 @@ app.use((req, res, next) => {
   }
   next();
 });
+
+app.use("/ai", multiAiRouter);
 
 function rateLimit(req, res, next) {
   const now = Date.now();
