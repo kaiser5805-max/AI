@@ -1,17 +1,79 @@
 import express from "express";
+
 const app = express();
-app.use(express.json());
-app.post("/token", async (_req, res) => {
+app.set("trust proxy", 1);
+
+const allowedOrigin = "https://appassets.androidplatform.net";
+const requests = new Map();
+const WINDOW_MS = 60_000;
+const MAX_REQUESTS = 12;
+
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (origin && origin !== allowedOrigin) {
+    return res.status(403).json({ error: "Origin not allowed" });
+  }
+  if (origin === allowedOrigin) {
+    res.setHeader("Access-Control-Allow-Origin", allowedOrigin);
+    res.setHeader("Vary", "Origin");
+  }
+  res.setHeader("Cache-Control", "no-store");
+  if (req.method === "OPTIONS") {
+    res.setHeader("Access-Control-Allow-Methods", "POST, GET, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+    return res.sendStatus(204);
+  }
+  next();
+});
+
+function rateLimit(req, res, next) {
+  const now = Date.now();
+  const ip = req.ip || req.socket.remoteAddress || "unknown";
+  const current = requests.get(ip);
+  if (!current || now - current.startedAt >= WINDOW_MS) {
+    requests.set(ip, { startedAt: now, count: 1 });
+    return next();
+  }
+  if (current.count >= MAX_REQUESTS) {
+    return res.status(429).json({ error: "Too many connection attempts. Try again shortly." });
+  }
+  current.count += 1;
+  next();
+}
+
+app.get("/", (_req, res) => res.status(200).send("Baby GPT voice service is running"));
+app.get("/health", (_req, res) => res.status(200).json({ ok: true }));
+
+app.post("/token", rateLimit, async (_req, res) => {
+  if (!process.env.OPENAI_API_KEY) {
+    return res.status(503).json({ error: "Voice service is not configured" });
+  }
+
   try {
-    if (!process.env.OPENAI_API_KEY) return res.status(500).json({error:"OPENAI_API_KEY is not configured"});
     const upstream = await fetch("https://api.openai.com/v1/realtime/client_secrets", {
-      method:"POST",
-      headers:{"Authorization":`Bearer ${process.env.OPENAI_API_KEY}`,"Content-Type":"application/json"},
-      body:JSON.stringify({session:{type:"realtime",model:"gpt-realtime-2.1",audio:{output:{voice:"shimmer"}}}})
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        session: {
+          type: "realtime",
+          model: "gpt-realtime-2.1",
+          audio: { output: { voice: "shimmer" } }
+        }
+      })
     });
+
     const body = await upstream.json();
     return res.status(upstream.status).json(body);
-  } catch (e) { return res.status(500).json({error:"Token service error"}); }
+  } catch (error) {
+    console.error("Realtime token request failed:", error?.name || "unknown error");
+    return res.status(502).json({ error: "Could not create a voice session" });
+  }
 });
-app.get("/", (_req,res)=>res.send("Baby GPT token service is running"));
-app.listen(process.env.PORT || 3000, "0.0.0.0");
+
+const port = Number(process.env.PORT || 3000);
+app.listen(port, "0.0.0.0", () => {
+  console.log(`Baby GPT voice service listening on ${port}`);
+});
