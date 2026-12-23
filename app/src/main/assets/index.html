@@ -11,26 +11,42 @@
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#02040c}
 body{font-family:system-ui,sans-serif;touch-action:manipulation}
 main{position:fixed;inset:0;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 48%,#0b1d42 0%,#050b1c 42%,#02040c 78%)}
-.ambient{position:absolute;width:100vmax;height:100vmax;border-radius:50%;background:radial-gradient(circle,rgba(23,93,255,.13),rgba(12,43,117,.05) 30%,transparent 67%);animation:ambient 8s ease-in-out infinite;pointer-events:none}
-.orbButton{position:relative;width:min(72vw,72vh,390px);height:min(72vw,72vh,390px);border:0;padding:0;background:transparent;border-radius:50%;display:grid;place-items:center;outline:none;cursor:pointer;filter:drop-shadow(0 0 30px rgba(29,130,255,.35))}
-.orb{position:absolute;inset:8%;border-radius:50%;background:radial-gradient(ellipse at 34% 26%,#f4ffff 0%,#a9edff 4%,#55bdff 11%,#2377ff 24%,#1742c5 43%,#0b1d69 61%,#030a27 78%);box-shadow:inset -22px -26px 44px rgba(0,0,20,.8),inset 9px 8px 25px rgba(255,255,255,.42),0 0 22px #248cff,0 0 65px rgba(24,112,255,.55),0 0 140px rgba(12,65,220,.28);animation:drift 5s ease-in-out infinite}
-.orb:before,.orb:after{content:"";position:absolute;inset:-9%;border-radius:50%;border:1px solid rgba(111,196,255,.42);transform:scale(.98);box-shadow:0 0 22px rgba(54,154,255,.22),inset 0 0 22px rgba(54,154,255,.12)}
-.orb:after{inset:-17%;border-color:rgba(79,145,255,.18);transform:scale(.96)}
-.core{position:absolute;inset:28%;border-radius:50%;background:radial-gradient(circle at 38% 30%,rgba(255,255,255,.45),rgba(84,180,255,.16) 30%,transparent 70%);filter:blur(7px)}
-.orbButton.live .orb{animation:live 1.55s ease-in-out infinite;box-shadow:inset -22px -26px 44px rgba(0,0,20,.8),0 0 35px #57d7ff,0 0 90px rgba(24,146,255,.85),0 0 180px rgba(12,90,255,.5)}
-.orbButton.live .orb:before{animation:ring 2s ease-out infinite}
-.orbButton.error .orb{filter:saturate(.45);opacity:.7}
-@keyframes drift{50%{transform:translateY(-9px) scale(1.015)}}
-@keyframes live{50%{transform:scale(1.055);filter:hue-rotate(13deg) brightness(1.2)}}
-@keyframes ring{0%{transform:scale(.98);opacity:.7}100%{transform:scale(1.22);opacity:0}}
-@keyframes ambient{50%{transform:scale(1.12);opacity:.7}}
-@media(orientation:landscape){.orbButton{width:min(58vh,58vw,390px);height:min(58vh,58vw,390px)}}
+.ambient{position:absolute;width:100vmax;height:100vmax;border-radius:50%;background:radial-gradient(circle,rgba(23,93,255,.16),rgba(12,43,117,.06) 34%,transparent 68%);animation:ambient 9s ease-in-out infinite;pointer-events:none}
+.orbButton{position:relative;width:min(74vw,74vh,410px);height:min(74vw,74vh,410px);border:0;padding:0;background:transparent;border-radius:50%;display:grid;place-items:center;outline:none;cursor:pointer;filter:drop-shadow(0 0 34px rgba(29,130,255,.38))}
+.orb{position:absolute;inset:12%;border-radius:50%;background:radial-gradient(ellipse at 33% 25%,#f7ffff 0%,#b9f1ff 3%,#69caff 9%,#278aff 22%,#174acb 42%,#0b1d69 62%,#030a27 80%);box-shadow:inset -25px -30px 48px rgba(0,0,20,.82),inset 10px 9px 28px rgba(255,255,255,.48),0 0 25px #248cff,0 0 76px rgba(24,112,255,.62),0 0 155px rgba(12,65,220,.32);animation:idle-breathe 4.8s ease-in-out infinite;overflow:visible}
+.orb:before{content:"";position:absolute;inset:-7%;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 18%,rgba(112,213,255,.06) 25%,rgba(166,236,255,.72) 32%,transparent 42% 62%,rgba(52,143,255,.42) 72%,transparent 82%);filter:blur(9px);animation:flow 8s linear infinite}
+.orb:after{content:"";position:absolute;inset:7%;border-radius:50%;background:radial-gradient(ellipse at 36% 27%,rgba(255,255,255,.38),rgba(100,188,255,.12) 35%,transparent 68%);filter:blur(5px)}
+.core{position:absolute;inset:30%;border-radius:50%;background:radial-gradient(circle,rgba(196,244,255,.25),rgba(84,180,255,.12) 42%,transparent 72%);filter:blur(12px);animation:core-glow 4s ease-in-out infinite}
+.ring{position:absolute;inset:5%;border:1px solid rgba(111,196,255,.35);border-radius:50%;box-shadow:0 0 24px rgba(54,154,255,.18),inset 0 0 24px rgba(54,154,255,.10);transform:scale(.96);animation:orbit 12s linear infinite}
+.ring.r2{inset:-3%;border-color:rgba(79,145,255,.24);transform:scale(.94);animation:orbit-reverse 17s linear infinite}
+.ring.r3{inset:-12%;border-color:rgba(92,176,255,.13);border-style:dashed;animation:orbit 28s linear infinite}
+.orbButton.state-listening .orb{animation:listening 2.4s ease-in-out infinite}
+.orbButton.state-listening .ring.r2{animation:listen-wave 2.2s ease-out infinite}
+.orbButton.state-thinking .orb{animation:thinking 2.1s ease-in-out infinite}
+.orbButton.state-thinking .ring{animation-duration:3.2s}
+.orbButton.state-thinking .ring.r3{opacity:.8}
+.orbButton.state-speaking .orb{animation:speaking .72s ease-in-out infinite;box-shadow:inset -25px -30px 48px rgba(0,0,20,.75),0 0 42px #75e5ff,0 0 105px rgba(24,146,255,.95),0 0 190px rgba(12,90,255,.58)}
+.orbButton.state-speaking .ring.r2{animation:listen-wave 1.05s ease-out infinite}
+.orbButton.error .orb{filter:saturate(.4);opacity:.65}
+@keyframes idle-breathe{0%,100%{transform:scale(.985)}50%{transform:scale(1.025)}}
+@keyframes listening{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
+@keyframes thinking{0%{transform:scale(1) rotate(0)}50%{transform:scale(1.035) rotate(2deg)}100%{transform:scale(1) rotate(0)}}
+@keyframes speaking{0%,100%{transform:scale(1)}50%{transform:scale(1.085)}}
+@keyframes flow{to{transform:rotate(360deg)}}
+@keyframes orbit{to{transform:rotate(360deg) scale(.98)}}
+@keyframes orbit-reverse{to{transform:rotate(-360deg) scale(.96)}}
+@keyframes listen-wave{0%{transform:scale(.96);opacity:.65}100%{transform:scale(1.28);opacity:0}}
+@keyframes core-glow{50%{opacity:.65;transform:scale(1.15)}}
+@keyframes ambient{50%{transform:scale(1.14);opacity:.8}}
+@media(orientation:landscape){.orbButton{width:min(62vh,62vw,410px);height:min(62vh,62vw,410px)}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:8s!important;animation-iteration-count:infinite!important}}
 </style>
 </head>
 <body>
 <main aria-label="Voice assistant">
 <div class="ambient"></div>
-<button id="orbButton" class="orbButton" type="button" aria-label="음성 대화 시작 또는 종료">
+<button id="orbButton" class="orbButton state-idle" type="button" aria-label="음성 대화 시작 또는 종료">
+<span class="ring r3"></span><span class="ring r2"></span><span class="ring"></span>
 <span class="orb"></span><span class="core"></span>
 </button>
 </main>
@@ -38,8 +54,13 @@ main{position:fixed;inset:0;display:grid;place-items:center;overflow:hidden;back
 <script>
 const button=document.querySelector('#orbButton');
 let pc=null,dc=null,stream=null,busy=false;
+let stateTimer=null;
+function setState(state){
+ button.classList.remove('state-idle','state-listening','state-thinking','state-speaking','error');
+ button.classList.add('state-'+state);
+}
 async function connect(){
- if(busy||pc)return;busy=true;button.classList.remove('error');
+ if(busy||pc)return;busy=true;setState('thinking');
  try{
   if(!window.BABY_GPT_TOKEN_URL||window.BABY_GPT_TOKEN_URL.includes('YOUR-SERVER'))throw new Error('token server missing');
   const tokenRes=await fetch(window.BABY_GPT_TOKEN_URL,{method:'POST'});
@@ -51,21 +72,31 @@ async function connect(){
   stream.getTracks().forEach(t=>pc.addTrack(t,stream));
   pc.ontrack=e=>{let audio=document.querySelector('#remoteAudio');if(!audio){audio=document.createElement('audio');audio.id='remoteAudio';audio.autoplay=true;document.body.appendChild(audio)}audio.srcObject=e.streams[0]};
   dc=pc.createDataChannel('oai-events');
-  dc.onopen=()=>button.classList.add('live');
-  dc.onclose=()=>button.classList.remove('live');
-  dc.onmessage=e=>{try{const event=JSON.parse(e.data);if(event.type==='input_audio_buffer.speech_started'||event.type==='response.created'||event.type==='response.audio.delta')button.classList.add('live');if(event.type==='response.done')button.classList.remove('live')}catch{}};
+  dc.onopen=()=>setState('listening');
+  dc.onclose=()=>setState('idle');
+  dc.onmessage=e=>{
+   try{
+    const event=JSON.parse(e.data);
+    if(event.type==='input_audio_buffer.speech_started'){setState('listening');}
+    else if(event.type==='response.created'){setState('thinking');}
+    else if(event.type==='response.audio.delta'||event.type==='response.output_audio.delta'){setState('speaking');}
+    else if(event.type==='response.audio.done'||event.type==='response.output_audio.done'){setState('listening');}
+    else if(event.type==='response.done'){setState('listening');}
+   }catch{}
+  };
+  pc.onconnectionstatechange=()=>{if(pc&&(pc.connectionState==='failed'||pc.connectionState==='disconnected')){setState('idle')}};
   const offer=await pc.createOffer();await pc.setLocalDescription(offer);
   const answer=await fetch('https://api.openai.com/v1/realtime/calls?model=gpt-realtime-2.1',{method:'POST',headers:{Authorization:'Bearer '+ephemeral,'Content-Type':'application/sdp'},body:offer.sdp});
   if(!answer.ok)throw new Error('realtime connection failed');
   await pc.setRemoteDescription({type:'answer',sdp:await answer.text()});
- }catch(e){button.classList.add('error');disconnect();setTimeout(()=>button.classList.remove('error'),1800)}
+ }catch(e){setState('idle');button.classList.add('error');disconnect();setTimeout(()=>button.classList.remove('error'),1800)}
  finally{busy=false}
 }
 function disconnect(){
  if(dc){dc.close();dc=null}
  if(pc){pc.close();pc=null}
  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
- button.classList.remove('live')
+ setState('idle');
 }
 button.addEventListener('click',()=>{if(pc||busy)disconnect();else connect()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)disconnect()});
