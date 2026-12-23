@@ -34,12 +34,16 @@ class MainActivity : ComponentActivity() {
             if (granted) DailyCheckInReceiver.schedule(this)
         }
 
+    private val listeningNotificationPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { /* foreground service remains active if denied */ }
+
     private val audioPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             val request = pendingRequest
             if (granted) {
                 startListeningService()
                 request?.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
+                requestListeningNotificationPermission()
             } else request?.deny()
             pendingRequest = null
         }
@@ -53,6 +57,12 @@ class MainActivity : ComponentActivity() {
     private fun startListeningService() {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return
         ContextCompat.startForegroundService(this, Intent(this, ListeningService::class.java))
+    }
+
+    private fun requestListeningNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            listeningNotificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
 
     private fun stopListeningService() {
@@ -99,6 +109,7 @@ class MainActivity : ComponentActivity() {
                         ) == PackageManager.PERMISSION_GRANTED) {
                         startListeningService()
                         request.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
+                        requestListeningNotificationPermission()
                     } else {
                         pendingRequest?.deny()
                         pendingRequest = request
