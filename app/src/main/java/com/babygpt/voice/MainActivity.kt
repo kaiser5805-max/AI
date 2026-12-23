@@ -245,7 +245,7 @@ class MainActivity : ComponentActivity() {
             @JavascriptInterface
             fun startListening() { runOnUiThread { ensureNativeAudioPermission() } }
             @JavascriptInterface
-            fun stopListening() { runOnUiThread { stopNativeRecognition(); stopListeningService() } }
+            fun stopListening() { runOnUiThread { try { textToSpeech?.stop() } catch (_: Exception) {}; stopNativeRecognition(); stopListeningService() } }
             @JavascriptInterface
             fun speak(text: String) { runOnUiThread { speakText(text) } }
         }, "JarvisNative")
