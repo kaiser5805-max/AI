@@ -2,6 +2,7 @@ import express from "express";
 
 const app = express();
 app.set("trust proxy", 1);
+app.use(express.json({ limit: "8kb" }));
 
 const allowedOrigin = "https://appassets.androidplatform.net";
 const requests = new Map();
@@ -41,6 +42,7 @@ function rateLimit(req, res, next) {
   next();
 }
 
+app.post("/diag", (req, res) => { const { stage, detail, online, media } = req.body || {}; console.log(`[CLIENT_DIAG] ${String(stage || "unknown").slice(0,50)} detail=${String(detail || "").slice(0,180)} online=${!!online} media=${!!media}`); res.sendStatus(204); });
 app.get("/", (_req, res) => res.status(200).send("Baby GPT voice service is running"));
 app.get("/health", (_req, res) => res.status(200).json({ ok: true }));
 
