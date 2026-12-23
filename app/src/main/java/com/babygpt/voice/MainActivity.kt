@@ -2,6 +2,8 @@ package com.babygpt.voice
 
 import android.Manifest
 import android.content.Intent
+import android.content.BroadcastReceiver
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.app.AlertDialog
 import android.os.Build
@@ -20,6 +22,12 @@ import androidx.webkit.WebViewAssetLoader
 class MainActivity : ComponentActivity() {
     private lateinit var web: WebView
     private var pendingRequest: PermissionRequest? = null
+    private var stopReceiverRegistered = false
+    private val listeningStoppedReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: android.content.Context?, intent: Intent?) {
+            if (::web.isInitialized) web.evaluateJavascript("window.jarvisStopFromNative?.()", null)
+        }
+    }
 
     private val notificationPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -105,6 +113,8 @@ class MainActivity : ComponentActivity() {
             }
         }
         setContentView(web)
+        ContextCompat.registerReceiver(this, listeningStoppedReceiver, IntentFilter(StopListeningReceiver.ACTION_STOPPED), ContextCompat.RECEIVER_NOT_EXPORTED)
+        stopReceiverRegistered = true
         web.loadUrl("https://appassets.androidplatform.net/assets/index.html")
         web.post { offerDailyCheckIn() }
     }
@@ -142,6 +152,7 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         pendingRequest?.deny()
         pendingRequest = null
+        if (stopReceiverRegistered) unregisterReceiver(listeningStoppedReceiver)
         web.destroy()
         super.onDestroy()
     }
