@@ -90,7 +90,9 @@ async function askClaude(prompt, system = "You are a careful, helpful Korean con
 
 router.get("/status", (_req, res) => {
   res.json({
-    openaiVoice: !!(process.env.OPENAI_API_KEY || process.env.AI),\n    openaiChat: !!(process.env.OPENAI_API_KEY || process.env.AI),\n    openaiModel: OPENAI_MODEL,
+    openaiVoice: !!(process.env.OPENAI_API_KEY || process.env.AI),
+    openaiChat: !!(process.env.OPENAI_API_KEY || process.env.AI),
+    openaiModel: OPENAI_MODEL,
     gemini: !!process.env.GEMINI_API_KEY,
     claude: !!process.env.ANTHROPIC_API_KEY,
     geminiModel: GEMINI_MODEL,
