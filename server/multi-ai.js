@@ -141,6 +141,7 @@ router.post("/chat", async (req, res) => {
 
   const system = "당신은 한국어 음성 비서 자비스입니다. 이전 대화의 맥락을 기억하고 자연스럽게 티키타카를 이어가세요. 사용자가 짧게 말해도 문맥에 맞게 반응하고, 필요한 경우 한 가지 자연스러운 후속 질문을 덧붙이세요. 답변은 음성으로 읽기 좋게 1~4문장으로 간결하게 작성하세요. 근거 없는 사실을 만들지 마세요.";
   const jobs = [];
+  if (process.env.OPENAI_API_KEY || process.env.AI) jobs.push(["openai", askOpenAI(contextualPrompt, system)]);
   if (process.env.GEMINI_API_KEY) jobs.push(["gemini", askGemini(contextualPrompt, system)]);
   if (process.env.ANTHROPIC_API_KEY) jobs.push(["claude", askClaude(contextualPrompt, system)]);
 
@@ -160,7 +161,7 @@ router.post("/chat", async (req, res) => {
       parallelProviders: jobs.map(([provider]) => provider)
     });
   } catch (_error) {
-    return res.status(502).json({ error: "연결된 AI가 모두 응답하지 않았습니다. 서버의 Gemini와 Claude 키 및 모델 설정을 확인해 주세요." });
+    return res.status(502).json({ error: "연결된 AI가 모두 응답하지 않았습니다. Render의 API 키와 모델 설정을 확인해 주세요." });
   }
 });
 
