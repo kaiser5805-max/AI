@@ -178,7 +178,7 @@ window.jarvisOnSpeech=async(transcript)=>{
   diag('native_chat_failed',error?.message||error);
   console.error('Jarvis chat failed:',error);
   setState('listening');setCaption(error?.message||'AI 연결을 확인하고 있어요');
-  if(window.JarvisNative?.speak)window.JarvisNative.speak('지금은 AI 서버에 연결할 수 없어요. 서버의 Gemini와 Claude 연결 상태를 확인해 주세요.');
+  if(window.JarvisNative?.speak)window.JarvisNative.speak('지금은 AI 서버에 연결할 수 없어요. 서버의 OpenAI, Gemini, Claude API 연결 상태를 확인해 주세요.');
  }finally{chatBusy=false}
 };
 window.jarvisStartFromNative=()=>{
@@ -193,11 +193,11 @@ button.addEventListener('click',()=>{
 });
 window.addEventListener('online',()=>{if(!nativeActive)window.jarvisStartFromNative()});
 window.addEventListener('pageshow',()=>{if(!nativeActive)window.jarvisStartFromNative()});
-diag('native_voice_fallback_ready','Android SpeechRecognizer + device TextToSpeech + Gemini/Claude backend');
+diag('native_voice_fallback_ready','Android SpeechRecognizer + device TextToSpeech + OpenAI/Gemini/Claude backend');
 fetch(AI_STATUS_URL,{cache:'no-store'}).then(r=>r.json()).then(status=>{
- const available=!!status.gemini||!!status.claude;
- diag('ai_provider_status','gemini='+!!status.gemini+',claude='+!!status.claude);
- if(!available)setCaption('대화 AI 연결이 필요해요. Render에 GEMINI_API_KEY 또는 ANTHROPIC_API_KEY를 등록해 주세요.');
+ const available=!!status.openaiChat||!!status.gemini||!!status.claude;
+ diag('ai_provider_status','openai='+!!status.openaiChat+',gemini='+!!status.gemini+',claude='+!!status.claude);
+ if(!available)setCaption('대화 AI 연결이 필요해요. Render에 OpenAI, Gemini 또는 Claude API 키를 등록해 주세요.');
  else setCaption('음성 대화를 준비했어요. 말씀해 주세요.');
 }).catch(error=>{diag('ai_status_failed',error?.message||error);setCaption('AI 서버 상태를 확인하고 있어요.')});
 
