@@ -41,10 +41,10 @@ main{position:fixed;inset:0;display:grid;place-items:center;overflow:hidden;back
 @media(orientation:landscape){.orbButton{width:min(62vh,62vw,410px);height:min(62vh,62vw,410px)}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:8s!important;animation-iteration-count:infinite!important}}
 
-/* JARVIS holographic core — mobile WebView adaptation */
+/* Holographic companion interface — mobile WebView adaptation */
 html,body{background:#01050a!important}
-main{background:radial-gradient(ellipse at 50% 47%,#06251f 0%,#031018 31%,#01050a 72%,#000 100%)!important}
-.ambient{background:radial-gradient(circle,rgba(0,255,190,.13),rgba(0,115,105,.055) 35%,transparent 69%)!important}
+main{background:radial-gradient(ellipse at 50% 47%,#08245b 0%,#06142e 34%,#020817 72%,#01030a 100%)!important}
+.ambient{background:radial-gradient(circle,rgba(0,125,255,.18),rgba(0,65,155,.075) 35%,transparent 69%)!important}
 #jarvisScene{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
 .orbButton{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;max-width:none!important;max-height:none!important;z-index:3!important;border:0!important;border-radius:0!important;background:transparent!important;filter:none!important;touch-action:manipulation}
 .orbButton .orb,.orbButton .ring,.orbButton .core{display:none!important}
@@ -52,21 +52,21 @@ main{background:radial-gradient(ellipse at 50% 47%,#06251f 0%,#031018 31%,#01050
 
 
 /* Precision holographic command HUD */
-.hud{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 30px) 25px calc(env(safe-area-inset-bottom) + 30px);color:#c8fff3;text-align:left;pointer-events:none;font-family:ui-sans-serif,system-ui,sans-serif}
+.hud{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 30px) 25px calc(env(safe-area-inset-bottom) + 30px);color:#d6eaff;text-align:left;pointer-events:none;font-family:ui-sans-serif,system-ui,sans-serif}
 .hudTop{display:flex;align-items:center;justify-content:space-between;gap:16px;opacity:.92}
-.hudBrand{font-size:11px;letter-spacing:.34em;font-weight:650;text-shadow:0 0 14px rgba(0,255,205,.65)}
+.hudBrand{font-size:11px;letter-spacing:.34em;font-weight:650;text-shadow:0 0 14px rgba(50,150,255,.65)}
 .hudVersion{font-size:8px;letter-spacing:.2em;color:rgba(146,255,231,.52)}
-.hudRule{height:1px;margin-top:13px;background:linear-gradient(90deg,rgba(0,255,197,.65),rgba(0,255,197,.12) 58%,transparent)}
-.hudCorners{position:absolute;inset:17% 7% 18%;border-left:1px solid rgba(0,255,197,.13);border-right:1px solid rgba(0,255,197,.13)}
-.hudCorners:before,.hudCorners:after{content:"";position:absolute;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(0,255,197,.15),transparent)}
+.hudRule{height:1px;margin-top:13px;background:linear-gradient(90deg,rgba(76,174,255,.72),rgba(76,174,255,.12) 58%,transparent)}
+.hudCorners{position:absolute;inset:17% 7% 18%;border-left:1px solid rgba(76,174,255,.18);border-right:1px solid rgba(0,255,197,.13)}
+.hudCorners:before,.hudCorners:after{content:"";position:absolute;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(76,174,255,.19),transparent)}
 .hudCorners:before{top:0}.hudCorners:after{bottom:0}
-.hudSide{position:absolute;top:50%;font-size:8px;letter-spacing:.22em;color:rgba(125,255,226,.46);writing-mode:vertical-rl;transform:translateY(-50%)}
+.hudSide{position:absolute;top:50%;font-size:8px;letter-spacing:.22em;color:rgba(142,195,255,.55);writing-mode:vertical-rl;transform:translateY(-50%)}
 .hudSide.left{left:12px}.hudSide.right{right:12px;transform:translateY(-50%) rotate(180deg)}
 .hudBottom{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
-.hudState{font-size:10px;letter-spacing:.34em;font-weight:700;color:#baffee;text-shadow:0 0 16px rgba(0,255,198,.65)}
+.hudState{font-size:10px;letter-spacing:.34em;font-weight:700;color:#d8ecff;text-shadow:0 0 16px rgba(68,160,255,.72)}
 .hudCaption{max-width:min(82vw,480px);min-height:20px;font-size:13px;line-height:1.55;letter-spacing:.02em;color:rgba(220,255,248,.78);text-shadow:0 1px 10px #001c19}
 .hudWave{height:22px;display:flex;align-items:center;justify-content:center;gap:3px}
-.hudWave i{display:block;width:2px;height:4px;border-radius:2px;background:#63f9d7;opacity:.55;box-shadow:0 0 8px #00eab8;animation:wavebar .8s ease-in-out infinite alternate}
+.hudWave i{display:block;width:2px;height:4px;border-radius:2px;background:#79caff;opacity:.55;box-shadow:0 0 8px #168cff;animation:wavebar .8s ease-in-out infinite alternate}
 .hudWave i:nth-child(3n){animation-delay:-.35s}.hudWave i:nth-child(2n){animation-delay:-.58s}.hudWave i:nth-child(4n){animation-delay:-.18s}
 @keyframes wavebar{from{height:3px;opacity:.3}to{height:19px;opacity:.95}}
 .orbButton.state-idle .hudWave i{animation-play-state:paused;height:3px;opacity:.25}
@@ -84,8 +84,8 @@ main{background:radial-gradient(ellipse at 50% 47%,#06251f 0%,#031018 31%,#01050
 <span class="ring r3"></span><span class="ring r2"></span><span class="ring"></span>
 <span class="orb"></span><span class="core"></span>
 <div class="hud" aria-hidden="true">
- <div><div class="hudTop"><span class="hudBrand">J.A.R.V.I.S</span><span class="hudVersion">PERSONAL INTELLIGENCE · MK IV</span></div><div class="hudRule"></div></div>
- <div class="hudCorners"></div><div class="hudSide left">NEURAL INTERFACE / 01</div><div class="hudSide right">VOICE CHANNEL / SECURE</div>
+ <div><div class="hudTop"><span class="hudBrand"></span><span class="hudVersion">PERSONAL AI · VOICE MODE</span></div><div class="hudRule"></div></div>
+ <div class="hudCorners"></div><div class="hudSide left">VOICE INTERFACE / 01</div><div class="hudSide right">AUDIO CHANNEL / READY</div>
  <div class="hudBottom"><div id="hudState" class="hudState">SYSTEM STANDBY</div><div id="hudCaption" class="hudCaption">음성 대화를 준비하고 있어요</div><div class="hudWave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
 </div>
 </button>
@@ -110,27 +110,37 @@ function drawJarvisScene(now){
  if(micAnalyser&&micData){micAnalyser.getByteTimeDomainData(micData);let sum=0;for(let i=0;i<micData.length;i++){const v=(micData[i]-128)/128;sum+=v*v}voiceEnergy=Math.max(voiceEnergy*.82,Math.min(1,Math.sqrt(sum/micData.length)*5.8))}
  const energy=Math.max(voiceEnergy,st==='speaking'?.28:st==='thinking'?.12:.035);
  const speed=st==='thinking'?1.8:st==='speaking'?1.55:st==='listening'?1.15:.72;
- const teal=st==='thinking'?'#ffc45c':st==='speaking'?'#8bf9ff':'#00f0b7';
+ const teal=st==='thinking'?'#ffc45c':st==='speaking'?'#b7f4ff':'#48aaff';
  const cx=sceneW*.5,cy=sceneH*.47,base=Math.min(sceneW,sceneH)*.255,scale=base*(1+energy*.045);
  const ctx=sceneCtx;ctx.clearRect(0,0,sceneW,sceneH);
- const bg=ctx.createRadialGradient(cx,cy,base*.12,cx,cy,Math.max(sceneW,sceneH)*.72);bg.addColorStop(0,'rgba(0,72,58,.19)');bg.addColorStop(.45,'rgba(0,24,31,.10)');bg.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=bg;ctx.fillRect(0,0,sceneW,sceneH);
- for(const d of dust){const a=d.a*(.6+.4*Math.sin(now*.0007+d.p));ctx.beginPath();ctx.arc(d.x*sceneW,d.y*sceneH,d.r,0,TAU);ctx.fillStyle='rgba(105,255,224,'+a+')';ctx.fill()}
+ const bg=ctx.createRadialGradient(cx,cy,base*.12,cx,cy,Math.max(sceneW,sceneH)*.72);bg.addColorStop(0,'rgba(20,90,190,.22)');bg.addColorStop(.45,'rgba(8,35,90,.12)');bg.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=bg;ctx.fillRect(0,0,sceneW,sceneH);
+ for(const d of dust){const a=d.a*(.6+.4*Math.sin(now*.0007+d.p));ctx.beginPath();ctx.arc(d.x*sceneW,d.y*sceneH,d.r,0,TAU);ctx.fillStyle='rgba(130,200,255,'+a+')';ctx.fill()}
  const rot=now*.00013*speed,rx=.18+Math.sin(now*.00019)*.08,ry=rot;
- drawRing(ctx,cx,cy,base*1.36,.42,rot*1.2,.35,'#d8fff7',1.1);
- drawRing(ctx,cx,cy,base*1.55,-.58,-rot*.8,.22,'#6debd5',1);
- drawRing(ctx,cx,cy,base*1.78,.83,rot*.47,.12,'#9affed',.8);
+ drawRing(ctx,cx,cy,base*1.36,.42,rot*1.2,.35,'#d9f1ff',1.1);
+ drawRing(ctx,cx,cy,base*1.55,-.58,-rot*.8,.22,'#65baff',1);
+ drawRing(ctx,cx,cy,base*1.78,.83,rot*.47,.12,'#9bd7ff',.8);
  drawRing(ctx,cx,cy,base*1.12,-.25,-rot*1.6,.23,teal,.75);
  const sorted=[];
  for(const p of scenePoints){const x=p.x*Math.cos(ry)+p.z*Math.sin(ry),z=-p.x*Math.sin(ry)+p.z*Math.cos(ry),y=p.y*Math.cos(rx)-z*Math.sin(rx),zz=p.y*Math.sin(rx)+z*Math.cos(rx);const wobble=1+Math.sin(now*.0012+p.phase)*.012+energy*.018;const q=projectPoint(x*wobble,y*wobble,zz*wobble,cx,cy,scale);sorted.push({x:q[0],y:q[1],z:zz,sz:(.55+q[2]*.75)*p.k,front:zz>-.05})}
  ctx.save();ctx.globalCompositeOperation='lighter';
- for(const p of sorted){const depth=(p.z+1)*.5;ctx.globalAlpha=.18+depth*.7;ctx.fillStyle=p.front?(depth>.72?'#d4fff7':teal):(depth>.4?'#0b9d83':'#075c59');ctx.beginPath();ctx.arc(p.x,p.y,p.sz*(p.front?1:.78),0,TAU);ctx.fill()}
+ for(const p of sorted){const depth=(p.z+1)*.5;ctx.globalAlpha=.18+depth*.7;ctx.fillStyle=p.front?(depth>.72?'#e3f5ff':teal):(depth>.4?'#277ed4':'#174c9a');ctx.beginPath();ctx.arc(p.x,p.y,p.sz*(p.front?1:.78),0,TAU);ctx.fill()}
  ctx.restore();
- const glow=ctx.createRadialGradient(cx-base*.19,cy-base*.24,base*.03,cx,cy,base*.8);glow.addColorStop(0,'rgba(190,255,247,.22)');glow.addColorStop(.22,'rgba(0,255,190,.13)');glow.addColorStop(.7,'rgba(0,180,145,.055)');glow.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=glow;ctx.beginPath();ctx.arc(cx,cy,base*.82,0,TAU);ctx.fill();
- // Arc-reactor nucleus
- const core=base*(.19+energy*.025);ctx.save();ctx.translate(cx,cy);ctx.rotate(-rot*2.1);ctx.globalCompositeOperation='lighter';
- for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(0,0,core*(.55+i*.26),0,TAU);ctx.strokeStyle=i===1?'rgba(177,255,244,.78)':teal;ctx.globalAlpha=.55-i*.1;ctx.lineWidth=1.2;ctx.shadowBlur=18;ctx.shadowColor=teal;ctx.stroke()}
- ctx.beginPath();for(let i=0;i<6;i++){const a=i*Math.PI/3;const x=Math.cos(a)*core*.48,y=Math.sin(a)*core*.48;i?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.closePath();ctx.fillStyle='rgba(160,255,240,.24)';ctx.fill();ctx.strokeStyle='#d8fff7';ctx.lineWidth=1;ctx.stroke();
- const cg=ctx.createRadialGradient(0,0,0,0,0,core*.42);cg.addColorStop(0,'#effffb');cg.addColorStop(.22,'#77ffe5');cg.addColorStop(1,'rgba(0,220,170,0)');ctx.fillStyle=cg;ctx.beginPath();ctx.arc(0,0,core*.42,0,TAU);ctx.fill();ctx.restore();
+ const glow=ctx.createRadialGradient(cx-base*.19,cy-base*.24,base*.03,cx,cy,base*.8);glow.addColorStop(0,'rgba(200,235,255,.22)');glow.addColorStop(.22,'rgba(60,150,255,.14)');glow.addColorStop(.7,'rgba(30,105,220,.06)');glow.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=glow;ctx.beginPath();ctx.arc(cx,cy,base*.82,0,TAU);ctx.fill();
+ // Friendly holographic companion: polished helmet, expressive visor and luminous smile.
+ ctx.save();ctx.translate(cx,cy-base*.13);ctx.globalCompositeOperation='lighter';
+ const headW=base*.92,headH=base*.72;
+ ctx.shadowBlur=30;ctx.shadowColor=teal;
+ const shell=ctx.createLinearGradient(-headW/2,-headH/2,headW/2,headH/2);
+ shell.addColorStop(0,'rgba(246,253,255,.98)');shell.addColorStop(.28,'rgba(139,204,255,.96)');shell.addColorStop(.62,'rgba(35,103,190,.98)');shell.addColorStop(1,'rgba(9,29,82,.98)');
+ ctx.beginPath();ctx.ellipse(0,0,headW*.5,headH*.5,0,0,TAU);ctx.fillStyle=shell;ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='rgba(205,240,255,.95)';ctx.stroke();
+ ctx.shadowBlur=16;ctx.shadowColor='#54baff';
+ ctx.beginPath();ctx.roundRect(-headW*.405,-headH*.27,headW*.81,headH*.55,headH*.18);ctx.fillStyle='rgba(2,9,29,.96)';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='rgba(111,202,255,.9)';ctx.stroke();
+ ctx.shadowBlur=14;ctx.strokeStyle='#a8edff';ctx.lineWidth=base*.027;ctx.lineCap='round';
+ for(const ex of [-1,1]){ctx.beginPath();ctx.moveTo(ex*headW*.2,-headH*.005);ctx.quadraticCurveTo(ex*headW*.14,-headH*.12,ex*headW*.085,-headH*.005);ctx.stroke()}
+ ctx.beginPath();ctx.moveTo(-headW*.12,headH*.13);ctx.quadraticCurveTo(0,headH*.23,headW*.12,headH*.13);ctx.stroke();
+ ctx.shadowBlur=22;ctx.beginPath();ctx.ellipse(0,headH*.77,base*.49,base*.22,0,Math.PI,TAU);ctx.lineTo(base*.55,headH*.95);ctx.quadraticCurveTo(0,headH*1.12,-base*.55,headH*.95);ctx.closePath();ctx.fillStyle='rgba(55,133,222,.65)';ctx.fill();ctx.strokeStyle='rgba(160,222,255,.72)';ctx.lineWidth=1.5;ctx.stroke();
+ ctx.beginPath();ctx.arc(0,headH*.83,base*.095,0,TAU);ctx.fillStyle='rgba(190,245,255,.85)';ctx.fill();ctx.strokeStyle='#72d8ff';ctx.stroke();
+ ctx.restore();
  // Orbital beacons
  for(let i=0;i<3;i++){const a=now*.0005*speed*(i%2?-.8:1)+i*2.1;const rr=base*(1.36+i*.18);const x=cx+Math.cos(a)*rr,y=cy+Math.sin(a)*rr*.29;ctx.beginPath();ctx.arc(x,y,2.2+i*.5,0,TAU);ctx.fillStyle=i===1?'#fff':'#ff5c55';ctx.shadowBlur=14;ctx.shadowColor=ctx.fillStyle;ctx.fill()}
  ctx.shadowBlur=0;ctx.globalAlpha=1;
@@ -193,7 +203,7 @@ button.addEventListener('click',()=>{
 });
 window.addEventListener('online',()=>{if(!nativeActive)window.jarvisStartFromNative()});
 window.addEventListener('pageshow',()=>{if(!nativeActive)window.jarvisStartFromNative()});
-diag('native_voice_fallback_ready','Android SpeechRecognizer + device TextToSpeech + OpenAI/Gemini/Claude backend');
+diag('native_voice_fallback_ready','Android speech recognition + device voice + AI backend');
 fetch(AI_STATUS_URL,{cache:'no-store'}).then(r=>r.json()).then(status=>{
  const available=!!status.openaiChat||!!status.gemini||!!status.claude;
  diag('ai_provider_status','openai='+!!status.openaiChat+',gemini='+!!status.gemini+',claude='+!!status.claude);
