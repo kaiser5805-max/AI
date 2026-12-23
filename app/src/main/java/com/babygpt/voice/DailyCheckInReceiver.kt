@@ -47,6 +47,17 @@ class DailyCheckInReceiver : BroadcastReceiver() {
     }
 
     companion object {
+        fun cancel(context: Context) {
+            val prefs = context.getSharedPreferences("jarvis_preferences", Context.MODE_PRIVATE)
+            prefs.edit().putBoolean("daily_checkin_enabled", false).apply()
+            val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            val intent = PendingIntent.getBroadcast(
+                context, 2001, Intent(context, DailyCheckInReceiver::class.java),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            alarm.cancel(intent)
+        }
+
         fun schedule(context: Context) {
             val prefs = context.getSharedPreferences("jarvis_preferences", Context.MODE_PRIVATE)
             prefs.edit().putBoolean("daily_checkin_enabled", true).apply()
