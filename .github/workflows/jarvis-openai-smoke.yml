@@ -1,0 +1,37 @@
+name: JARVIS OpenAI connection smoke test
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "server/multi-ai.js"
+      - ".github/workflows/jarvis-openai-smoke.yml"
+
+jobs:
+  openai-chat:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wait for Render deployment
+        shell: bash
+        run: |
+          for attempt in $(seq 1 24); do
+            if curl --silent --show-error --fail https://baby-gpt-token.onrender.com/health >/dev/null; then
+              echo "Render health endpoint is responding."
+              exit 0
+            fi
+            echo "Waiting for Render service ($attempt/24)..."
+            sleep 10
+          done
+          echo "Render did not become healthy in time."
+          exit 1
+
+      - name: Verify JARVIS can receive an OpenAI answer
+        shell: bash
+        run: |
+          response="$(curl --silent --show-error --fail-with-body \
+            --max-time 45 \
+            -X POST https://baby-gpt-token.onrender.com/ai/chat \
+            -H "Content-Type: application/json" \
+            --data '{"prompt":"연결 테스트야. 한국어로 짧게 정상 연결이라고 답해줘.","history":[]}')"
+          echo "$response" | jq -e '.answer | type == "string" and length > 0' >/dev/null
+          echo "$response" | jq '{provider: .provider, answer_received: ((.answer | type) == "string" and (.answer | length) > 0)}'
