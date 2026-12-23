@@ -96,6 +96,13 @@ class MainActivity : ComponentActivity() {
         web.webViewClient = object : android.webkit.WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, request: android.webkit.WebResourceRequest) =
                 assetLoader.shouldInterceptRequest(request.url)
+
+            override fun onPageFinished(view: WebView, url: String) {
+                super.onPageFinished(view, url)
+                if (url == "https://appassets.androidplatform.net/assets/index.html") {
+                    view.postDelayed({ view.evaluateJavascript("window.jarvisStartFromNative?.()", null) }, 250)
+                }
+            }
         }
         web.webChromeClient = object : WebChromeClient() {
             override fun onPermissionRequest(request: PermissionRequest) {
