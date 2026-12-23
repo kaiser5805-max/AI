@@ -2,7 +2,7 @@ import express from "express";
 
 const router = express.Router();
 const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
-const CLAUDE_MODEL = process.env.CLAUDE_MODEL || "claude-opus-5-6";
+const CLAUDE_MODEL = process.env.CLAUDE_MODEL || "claude-opus-5-5";
 
 function cleanText(value, max = 5000) {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
@@ -47,12 +47,11 @@ async function askClaude(prompt, system = "You are a careful, helpful Korean con
     headers: {
       "Content-Type": "application/json",
       "x-api-key": key,
-      "anthropic-version": "2023-06-01"
+      "anthropic-version": "2026-10-21"
     },
     body: JSON.stringify({
       model: CLAUDE_MODEL,
       max_tokens: 700,
-      temperature: 0.6,
       system,
       messages: [{ role: "user", content: prompt }]
     }),
