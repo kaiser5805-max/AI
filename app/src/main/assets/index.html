@@ -57,6 +57,10 @@ let pc=null,dc=null,stream=null,connecting=false,manualStop=false,retryCount=0,c
 let remoteAudio=null;
 const TOKEN_URL=window.BABY_GPT_TOKEN_URL;
 const REALTIME_MODEL='gpt-realtime-2.1';
+const DIAG_URL='https://baby-gpt-token.onrender.com/diag';
+function diag(stage,detail=''){try{fetch(DIAG_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({stage,detail:String(detail).slice(0,180),ua:navigator.userAgent.slice(0,100),online:navigator.onLine,media:!!navigator.mediaDevices?.getUserMedia}),keepalive:true}).catch(()=>{})}catch(_){}}
+window.addEventListener('error',e=>diag('js_error',e.message||'script error'));
+window.addEventListener('unhandledrejection',e=>diag('promise_error',e.reason?.message||e.reason||'rejection'));
 function setState(state){
  button.classList.remove('state-idle','state-listening','state-thinking','state-speaking','error');
  button.classList.add('state-'+state);
@@ -103,17 +107,22 @@ function fail(error){
  }
 }
 async function connect(){
+ diag('connect_called','connecting='+connecting+', pc='+!!pc+', token='+!!TOKEN_URL);
  if(connecting||pc)return;
  manualStop=false;localStorage.setItem('jarvis_autolistening','1');connecting=true;setState('thinking');
  try{
   if(!TOKEN_URL||TOKEN_URL.includes('YOUR-SERVER'))throw new Error('음성 서버 주소가 설정되지 않았습니다.');
+  diag('token_request_start',TOKEN_URL);
   const tokenRes=await fetch(TOKEN_URL,{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store'});
+  diag('token_response','status='+tokenRes.status);
   if(!tokenRes.ok){let detail='';try{detail=(await tokenRes.json()).error||''}catch(_){}throw new Error('인증 서버 오류 '+tokenRes.status+' '+detail)}
   const tokenData=await tokenRes.json();
   const ephemeral=tokenData.value||tokenData.client_secret?.value;
   if(!ephemeral)throw new Error('임시 인증 토큰을 받지 못했습니다.');
   if(!navigator.mediaDevices?.getUserMedia)throw new Error('이 기기에서 마이크 기능을 사용할 수 없습니다.');
+  diag('microphone_request','requesting');
   stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}});
+  diag('microphone_granted','tracks='+stream.getAudioTracks().length);
   pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
   stream.getTracks().forEach(track=>pc.addTrack(track,stream));
   pc.ontrack=event=>{
@@ -129,6 +138,7 @@ async function connect(){
   pc.oniceconnectionstatechange=()=>{if(pc&&pc.iceConnectionState==='failed')fail(new Error('ICE connection failed'))};
   dc=pc.createDataChannel('oai-events');
   dc.onopen=()=>{
+   diag('datachannel_open','Realtime data channel opened');
    clearConnectTimer();
    connecting=false;setState('listening');
    dc.send(JSON.stringify({type:'session.update',session:{
@@ -202,11 +212,14 @@ async function connect(){
   await waitForIceGatheringComplete(pc);
   const localSdp=pc.localDescription?.sdp;
   if(!localSdp)throw new Error('WebRTC SDP를 만들지 못했습니다.');
+  diag('webrtc_offer_sent','sdp_chars='+localSdp.length);
   const answer=await fetch('https://api.openai.com/v1/realtime/calls',{
    method:'POST',headers:{Authorization:'Bearer '+ephemeral,'Content-Type':'application/sdp'},body:localSdp
   });
   if(!answer.ok)throw new Error('Realtime 연결 실패: '+answer.status+' '+(await answer.text()).slice(0,240));
+  diag('webrtc_answer_received','status='+answer.status);
   await pc.setRemoteDescription({type:'answer',sdp:await answer.text()});
+  diag('remote_description_set','connection='+pc.connectionState);
  }catch(error){fail(error)}
  finally{if(!pc)connecting=false}
 }
@@ -217,6 +230,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&localStor
 window.addEventListener('online',()=>{console.info('Network restored');if(localStorage.getItem('jarvis_autolistening')==='1'&&!pc&&!connecting){if(retryTimer){clearTimeout(retryTimer);retryTimer=null}connect()}});
 window.addEventListener('pageshow',()=>{if(localStorage.getItem('jarvis_autolistening')==='1'&&!pc&&!connecting)connect()});
 localStorage.setItem('jarvis_autolistening','1');
+diag('document_script_ready','token='+!!TOKEN_URL);
 window.addEventListener('load',()=>setTimeout(()=>{if(!pc&&!connecting&&!manualStop)connect()},500),{once:true});
 setTimeout(()=>{if(!pc&&!connecting&&!manualStop)connect()},900);
 window.addEventListener('offline',()=>{if(pc)fail(new Error('Network offline'))});
