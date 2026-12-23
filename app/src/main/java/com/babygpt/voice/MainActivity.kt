@@ -7,18 +7,27 @@ import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import androidx.activity.ComponentActivity
-import androidx.core.app.ActivityCompat
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.webkit.WebViewAssetLoader
 
 class MainActivity : ComponentActivity() {
     private lateinit var web: WebView
+    private var pendingRequest: PermissionRequest? = null
+
+    private val audioPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            val request = pendingRequest
+            if (granted && request != null) request.grant(request.resources)
+            else request?.deny()
+            pendingRequest = null
+        }
+
     private val assetLoader by lazy {
         WebViewAssetLoader.Builder()
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
             .build()
     }
-    private var pendingRequest: PermissionRequest? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -38,25 +47,13 @@ class MainActivity : ComponentActivity() {
                         request.grant(request.resources)
                     } else {
                         pendingRequest = request
-                        ActivityCompat.requestPermissions(this@MainActivity,
-                            arrayOf(Manifest.permission.RECORD_AUDIO), 41)
+                        audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
                     }
                 }
             }
         }
         setContentView(web)
         web.loadUrl("https://appassets.androidplatform.net/assets/index.html")
-    }
-
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        val request = pendingRequest
-        if (requestCode == 41 && grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-            request?.let { it.grant(it.resources) }
-        } else {
-            request?.deny()
-        }
-        pendingRequest = null
     }
 
     override fun onDestroy() {
