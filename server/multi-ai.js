@@ -98,6 +98,45 @@ router.post("/claude", async (req, res) => {
   }
 });
 
+router.post("/chat", async (req, res) => {
+  const prompt = cleanText(req.body?.prompt, 3500);
+  if (!prompt) return res.status(400).json({ error: "prompt is required" });
+
+  const system = "당신은 한국어 음성 비서 자비스입니다. 사용자의 말에 자연스럽고 친근하게 반응하세요. 답변은 음성으로 읽기 좋게 1~4문장으로 간결하게 작성하세요. 근거 없는 사실을 만들지 마세요.";
+  const jobs = [];
+  if (process.env.GEMINI_API_KEY) jobs.push(["gemini", askGemini(prompt, system)]);
+  if (process.env.ANTHROPIC_API_KEY) jobs.push(["claude", askClaude(prompt, system)]);
+
+  if (!jobs.length) return res.status(503).json({ error: "Gemini 또는 Claude API 키가 서버에 설정되지 않았습니다." });
+
+  const settled = await Promise.allSettled(jobs.map(([, promise]) => promise));
+  const answers = {};
+  settled.forEach((result, index) => {
+    if (result.status === "fulfilled") answers[jobs[index][0]] = result.value;
+    else console.error(jobs[index][0] + " chat failed:", result.reason?.message || "unknown error");
+  });
+
+  if (!Object.keys(answers).length) {
+    return res.status(502).json({ error: "연결된 AI가 모두 응답하지 않았습니다. 서버의 AI 키와 모델 설정을 확인해 주세요." });
+  }
+
+  if (answers.gemini && answers.claude) {
+    try {
+      const combined = await askGemini(
+        "아래 두 답변의 정확한 공통 내용을 통합해 사용자에게 직접 말할 최종 답변만 1~4문장으로 작성하세요.\n질문: " + prompt + "\nGemini: " + answers.gemini + "\nClaude: " + answers.claude,
+        system
+      );
+      return res.json({ provider: "gemini+claude", answer: combined });
+    } catch (error) {
+      console.error("AI synthesis failed:", error.message);
+      return res.json({ provider: "gemini+claude", answer: answers.gemini, synthesisWarning: true });
+    }
+  }
+
+  const provider = answers.gemini ? "gemini" : "claude";
+  return res.json({ provider, answer: answers[provider] });
+});
+
 router.post("/ensemble", async (req, res) => {
   const prompt = cleanText(req.body?.prompt, 3500);
   if (!prompt) return res.status(400).json({ error: "prompt is required" });
