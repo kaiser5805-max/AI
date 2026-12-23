@@ -8,6 +8,15 @@ import android.content.pm.PackageManager
 import android.app.AlertDialog
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
+import org.json.JSONObject
+import java.util.Locale
 import android.view.View
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
@@ -23,6 +32,11 @@ class MainActivity : ComponentActivity() {
     private lateinit var web: WebView
     private var pendingRequest: PermissionRequest? = null
     private var stopReceiverRegistered = false
+    private var speechRecognizer: SpeechRecognizer? = null
+    private var textToSpeech: TextToSpeech? = null
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var nativeListening = false
+    private var ttsReady = false
     private val listeningStoppedReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: android.content.Context?, intent: Intent?) {
             if (::web.isInitialized) web.evaluateJavascript("window.jarvisStopFromNative?.()", null)
@@ -44,6 +58,7 @@ class MainActivity : ComponentActivity() {
                 startListeningService()
                 request?.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
                 requestListeningNotificationPermission()
+                if (request == null) startNativeRecognition()
             } else request?.deny()
             pendingRequest = null
         }
@@ -69,6 +84,120 @@ class MainActivity : ComponentActivity() {
         stopService(Intent(this, ListeningService::class.java))
     }
 
+    private fun ensureNativeAudioPermission() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            startListeningService()
+            startNativeRecognition()
+        } else {
+            pendingRequest = null
+            audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
+
+    private fun initializeTextToSpeech() {
+        if (textToSpeech != null) return
+        textToSpeech = TextToSpeech(this) { status ->
+            ttsReady = status == TextToSpeech.SUCCESS
+            if (ttsReady) {
+                textToSpeech?.language = Locale.KOREAN
+                textToSpeech?.setSpeechRate(1.0f)
+                textToSpeech?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                    override fun onStart(utteranceId: String?) {}
+                    override fun onDone(utteranceId: String?) {
+                        runOnUiThread {
+                            web.evaluateJavascript("window.jarvisOnTtsFinished?.()", null)
+                            if (!isFinishing) startNativeRecognition()
+                        }
+                    }
+                    @Deprecated("Deprecated in Java")
+                    override fun onError(utteranceId: String?) {
+                        runOnUiThread { if (!isFinishing) startNativeRecognition() }
+                    }
+                })
+            }
+        }
+    }
+
+    private fun speakText(text: String) {
+        val safeText = text.trim().take(1800)
+        if (safeText.isEmpty()) {
+            startNativeRecognition()
+            return
+        }
+        nativeListening = false
+        try { speechRecognizer?.cancel() } catch (_: Exception) {}
+        if (!ttsReady) {
+            initializeTextToSpeech()
+            mainHandler.postDelayed({ if (ttsReady) speakText(safeText) else startNativeRecognition() }, 500)
+            return
+        }
+        textToSpeech?.speak(safeText, TextToSpeech.QUEUE_FLUSH, null, "jarvis-${System.currentTimeMillis()}")
+    }
+
+    private fun startNativeRecognition() {
+        if (isFinishing || isDestroyed || nativeListening) return
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+            web.evaluateJavascript("window.jarvisOnNativeError?.('이 기기에서 음성 인식 서비스를 사용할 수 없습니다.')", null)
+            return
+        }
+        try {
+            if (speechRecognizer == null) {
+                speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this).also { recognizer ->
+                    recognizer.setRecognitionListener(object : RecognitionListener {
+                        override fun onReadyForSpeech(params: Bundle?) {
+                            web.evaluateJavascript("window.jarvisOnNativeListening?.()", null)
+                        }
+                        override fun onBeginningOfSpeech() {}
+                        override fun onRmsChanged(rmsdB: Float) {}
+                        override fun onBufferReceived(buffer: ByteArray?) {}
+                        override fun onEndOfSpeech() {}
+                        override fun onError(error: Int) {
+                            nativeListening = false
+                            if (error != SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS &&
+                                error != SpeechRecognizer.ERROR_RECOGNIZER_BUSY) {
+                                mainHandler.postDelayed({ startNativeRecognition() }, 650)
+                            }
+                        }
+                        override fun onResults(results: Bundle?) {
+                            nativeListening = false
+                            val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
+                            if (text.isNotBlank()) {
+                                web.evaluateJavascript("window.jarvisOnSpeech(${JSONObject.quote(text)})", null)
+                            } else {
+                                mainHandler.postDelayed({ startNativeRecognition() }, 250)
+                            }
+                        }
+                        override fun onPartialResults(partialResults: Bundle?) {}
+                        override fun onEvent(eventType: Int, params: Bundle?) {}
+                    })
+                }
+            }
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ko-KR")
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "ko-KR")
+                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+                putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, packageName)
+            }
+            nativeListening = true
+            speechRecognizer?.startListening(intent)
+        } catch (error: Exception) {
+            nativeListening = false
+            web.evaluateJavascript("window.jarvisOnNativeError?.(${JSONObject.quote(error.message ?: "음성 인식 시작 실패")})", null)
+            mainHandler.postDelayed({ startNativeRecognition() }, 1500)
+        }
+    }
+
+    private fun stopNativeRecognition() {
+        nativeListening = false
+        mainHandler.removeCallbacksAndMessages(null)
+        try { speechRecognizer?.cancel() } catch (_: Exception) {}
+        try { speechRecognizer?.destroy() } catch (_: Exception) {}
+        speechRecognizer = null
+    }
+
     @Suppress("DEPRECATION")
     private fun enterImmersiveMode() {
         window.decorView.systemUiVisibility = (
@@ -91,7 +220,11 @@ class MainActivity : ComponentActivity() {
         web.settings.allowFileAccess = false
         web.addJavascriptInterface(object {
             @JavascriptInterface
-            fun stopListening() { runOnUiThread { stopListeningService() } }
+            fun startListening() { runOnUiThread { ensureNativeAudioPermission() } }
+            @JavascriptInterface
+            fun stopListening() { runOnUiThread { stopNativeRecognition(); stopListeningService() } }
+            @JavascriptInterface
+            fun speak(text: String) { runOnUiThread { speakText(text) } }
         }, "JarvisNative")
         web.webViewClient = object : android.webkit.WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, request: android.webkit.WebResourceRequest) =
@@ -100,7 +233,8 @@ class MainActivity : ComponentActivity() {
             override fun onPageFinished(view: WebView, url: String) {
                 super.onPageFinished(view, url)
                 if (url == "https://appassets.androidplatform.net/assets/index.html") {
-                    view.postDelayed({ view.evaluateJavascript("window.jarvisStartFromNative?.()", null) }, 250)
+                    initializeTextToSpeech()
+                    view.postDelayed({ view.evaluateJavascript("window.jarvisStartFromNative?.()", null) }, 350)
                 }
             }
         }
@@ -168,6 +302,9 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         pendingRequest?.deny()
         pendingRequest = null
+        stopNativeRecognition()
+        try { textToSpeech?.stop(); textToSpeech?.shutdown() } catch (_: Exception) {}
+        textToSpeech = null
         if (stopReceiverRegistered) unregisterReceiver(listeningStoppedReceiver)
         web.destroy()
         super.onDestroy()
