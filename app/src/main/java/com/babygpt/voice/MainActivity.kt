@@ -102,6 +102,13 @@ class MainActivity : ComponentActivity() {
         if (textToSpeech != null) return
         textToSpeech = TextToSpeech(this) { status ->
             ttsReady = status == TextToSpeech.SUCCESS
+            if (status != TextToSpeech.SUCCESS) {
+                pendingSpeechText = null
+                nativeSpeaking = false
+                web.evaluateJavascript("window.jarvisOnNativeError?.('휴대폰의 한국어 음성 엔진을 시작하지 못했습니다.')", null)
+                if (nativeEnabled) mainHandler.postDelayed({ startNativeRecognition() }, 700)
+                return@TextToSpeech
+            }
             if (ttsReady) {
                 val languageStatus = textToSpeech?.setLanguage(Locale.KOREAN) ?: TextToSpeech.LANG_NOT_SUPPORTED
                 if (languageStatus == TextToSpeech.LANG_MISSING_DATA || languageStatus == TextToSpeech.LANG_NOT_SUPPORTED) {
