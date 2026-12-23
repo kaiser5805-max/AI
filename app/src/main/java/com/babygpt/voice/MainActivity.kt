@@ -37,7 +37,9 @@ class MainActivity : ComponentActivity() {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var nativeListening = false
     private var nativeSpeaking = false
+    private var nativeEnabled = false
     private var ttsReady = false
+    private var pendingSpeechText: String? = null
     private val listeningStoppedReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: android.content.Context?, intent: Intent?) {
             if (::web.isInitialized) web.evaluateJavascript("window.jarvisStopFromNative?.()", null)
@@ -86,6 +88,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun ensureNativeAudioPermission() {
+        nativeEnabled = true
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
             startListeningService()
             startNativeRecognition()
@@ -100,20 +103,30 @@ class MainActivity : ComponentActivity() {
         textToSpeech = TextToSpeech(this) { status ->
             ttsReady = status == TextToSpeech.SUCCESS
             if (ttsReady) {
-                textToSpeech?.language = Locale.KOREAN
+                val languageStatus = textToSpeech?.setLanguage(Locale.KOREAN) ?: TextToSpeech.LANG_NOT_SUPPORTED
+                if (languageStatus == TextToSpeech.LANG_MISSING_DATA || languageStatus == TextToSpeech.LANG_NOT_SUPPORTED) {
+                    ttsReady = false
+                    web.evaluateJavascript("window.jarvisOnNativeError?.('한국어 음성 엔진이 준비되지 않았습니다. 휴대폰의 TTS 음성 데이터를 확인해 주세요.')", null)
+                    nativeSpeaking = false
+                    if (nativeEnabled) mainHandler.postDelayed({ startNativeRecognition() }, 500)
+                    return@TextToSpeech
+                }
                 textToSpeech?.setSpeechRate(1.0f)
+                val queued = pendingSpeechText
+                pendingSpeechText = null
+                if (!queued.isNullOrBlank()) mainHandler.post { speakText(queued) }
                 textToSpeech?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                     override fun onStart(utteranceId: String?) {}
                     override fun onDone(utteranceId: String?) {
                         runOnUiThread {
                             web.evaluateJavascript("window.jarvisOnTtsFinished?.()", null)
                             nativeSpeaking = false
-                            if (!isFinishing) startNativeRecognition()
+                            if (nativeEnabled && !isFinishing) startNativeRecognition()
                         }
                     }
                     @Deprecated("Deprecated in Java")
                     override fun onError(utteranceId: String?) {
-                        runOnUiThread { nativeSpeaking = false; if (!isFinishing) startNativeRecognition() }
+                        runOnUiThread { nativeSpeaking = false; if (nativeEnabled && !isFinishing) startNativeRecognition() }
                     }
                 })
             }
@@ -130,15 +143,20 @@ class MainActivity : ComponentActivity() {
         nativeListening = false
         try { speechRecognizer?.cancel() } catch (_: Exception) {}
         if (!ttsReady) {
+            pendingSpeechText = safeText
             initializeTextToSpeech()
-            mainHandler.postDelayed({ if (ttsReady) speakText(safeText) else { nativeSpeaking = false; startNativeRecognition() } }, 500)
             return
         }
-        textToSpeech?.speak(safeText, TextToSpeech.QUEUE_FLUSH, null, "jarvis-${System.currentTimeMillis()}")
+        val result = textToSpeech?.speak(safeText, TextToSpeech.QUEUE_FLUSH, null, "jarvis-${System.currentTimeMillis()}")
+        if (result == TextToSpeech.ERROR) {
+            nativeSpeaking = false
+            web.evaluateJavascript("window.jarvisOnNativeError?.('한국어 음성 출력에 실패했습니다.')", null)
+            if (nativeEnabled) mainHandler.postDelayed({ startNativeRecognition() }, 500)
+        }
     }
 
     private fun startNativeRecognition() {
-        if (isFinishing || isDestroyed || nativeListening || nativeSpeaking) return
+        if (!nativeEnabled || isFinishing || isDestroyed || nativeListening || nativeSpeaking) return
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return
         if (!SpeechRecognizer.isRecognitionAvailable(this)) {
             web.evaluateJavascript("window.jarvisOnNativeError?.('이 기기에서 음성 인식 서비스를 사용할 수 없습니다.')", null)
@@ -157,16 +175,16 @@ class MainActivity : ComponentActivity() {
                         override fun onEndOfSpeech() {}
                         override fun onError(error: Int) {
                             nativeListening = false
-                            if (error != SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
+                            if (nativeEnabled && error != SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
                                 mainHandler.postDelayed({ startNativeRecognition() }, if (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) 1100 else 650)
                             }
                         }
                         override fun onResults(results: Bundle?) {
                             nativeListening = false
                             val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
-                            if (text.isNotBlank()) {
+                            if (text.isNotBlank() && nativeEnabled) {
                                 web.evaluateJavascript("window.jarvisOnSpeech(${JSONObject.quote(text)})", null)
-                            } else {
+                            } else if (nativeEnabled) {
                                 mainHandler.postDelayed({ startNativeRecognition() }, 250)
                             }
                         }
@@ -193,6 +211,9 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun stopNativeRecognition() {
+        nativeEnabled = false
+        nativeSpeaking = false
+        pendingSpeechText = null
         nativeListening = false
         mainHandler.removeCallbacksAndMessages(null)
         try { speechRecognizer?.cancel() } catch (_: Exception) {}
