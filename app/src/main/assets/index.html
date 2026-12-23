@@ -72,17 +72,41 @@ async function connect(){
   stream.getTracks().forEach(t=>pc.addTrack(t,stream));
   pc.ontrack=e=>{let audio=document.querySelector('#remoteAudio');if(!audio){audio=document.createElement('audio');audio.id='remoteAudio';audio.autoplay=true;document.body.appendChild(audio)}audio.srcObject=e.streams[0]};
   dc=pc.createDataChannel('oai-events');
-  dc.onopen=()=>setState('listening');
+  dc.onopen=()=>{
+   setState('listening');
+   dc.send(JSON.stringify({type:'session.update',session:{
+    type:'realtime',
+    instructions:'You are a helpful Korean voice assistant. Respond naturally and concisely in the language the user speaks.',
+    audio:{
+     input:{
+      transcription:{model:'gpt-4o-mini-transcribe',language:'ko'},
+      turn_detection:{type:'server_vad',threshold:0.5,prefix_padding_ms:300,silence_duration_ms:650,create_response:true,interrupt_response:true}
+     },
+     output:{voice:'shimmer'}
+    }
+   }}));
+  };
   dc.onclose=()=>setState('idle');
+  dc.onerror=()=>{console.error('Realtime data channel error');setState('idle')};
   dc.onmessage=e=>{
    try{
     const event=JSON.parse(e.data);
     if(event.type==='input_audio_buffer.speech_started'){setState('listening');}
+    else if(event.type==='input_audio_buffer.speech_stopped'){setState('thinking');}
+    else if(event.type==='conversation.item.input_audio_transcription.completed'){
+     console.info('User speech recognized:',event.transcript||'');
+     setState('thinking');
+    }
+    else if(event.type==='conversation.item.input_audio_transcription.failed'){
+     console.error('Speech transcription failed:',event.error);
+     setState('listening');
+    }
     else if(event.type==='response.created'){setState('thinking');}
     else if(event.type==='response.audio.delta'||event.type==='response.output_audio.delta'){setState('speaking');}
     else if(event.type==='response.audio.done'||event.type==='response.output_audio.done'){setState('listening');}
     else if(event.type==='response.done'){setState('listening');}
-   }catch{}
+    else if(event.type==='error'){console.error('Realtime API error:',event.error);setState('idle');}
+   }catch(err){console.error('Realtime event parse error',err)}
   };
   pc.onconnectionstatechange=()=>{if(pc&&(pc.connectionState==='failed'||pc.connectionState==='disconnected')){setState('idle')}};
   const offer=await pc.createOffer();await pc.setLocalDescription(offer);
