@@ -35,7 +35,7 @@ class ListeningService : Service() {
         )
         val notification: Notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
-            .setContentTitle("자비스가 듣고 있어요")
+            .setContentTitle("준호가 듣고 있어요")
             .setContentText("음성 대기 중 · 알림의 중지 버튼으로 종료할 수 있어요")
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setOngoing(true)
@@ -61,15 +61,15 @@ class ListeningService : Service() {
 
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(CHANNEL_ID, "자비스 상시 음성 대기", NotificationManager.IMPORTANCE_LOW)
-            channel.description = "자비스가 마이크 대기 상태를 유지할 때 표시됩니다."
+            val channel = NotificationChannel(CHANNEL_ID, "준호 상시 음성 대기", NotificationManager.IMPORTANCE_LOW)
+            channel.description = "준호가 마이크 대기 상태를 유지할 때 표시됩니다."
             getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
     }
 
     companion object {
         const val ACTION_STOP = "com.babygpt.voice.STOP_LISTENING"
-        private const val CHANNEL_ID = "jarvis_listening"
+        private const val CHANNEL_ID = "junho_listening"
         private const val NOTIFICATION_ID = 4107
     }
 }
