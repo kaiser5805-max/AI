@@ -53,7 +53,7 @@ main{position:fixed;inset:0;display:grid;place-items:center;overflow:hidden;back
 <script src="config.js"></script>
 <script>
 const button=document.querySelector('#orbButton');
-let pc=null,dc=null,stream=null,connecting=false,manualStop=false,retryCount=0,connectTimer=null;
+let pc=null,dc=null,stream=null,connecting=false,manualStop=false,retryCount=0,connectTimer=null,retryTimer=null;
 let remoteAudio=null;
 const TOKEN_URL=window.BABY_GPT_TOKEN_URL;
 const REALTIME_MODEL='gpt-realtime-2.1';
@@ -71,18 +71,25 @@ function cleanup(){
  connecting=false;
 }
 function disconnect(){
- manualStop=true;retryCount=0;cleanup();setState('idle');
+ manualStop=true;retryCount=0;localStorage.setItem('jarvis_autolistening','0');
+ if(retryTimer){clearTimeout(retryTimer);retryTimer=null}
+ cleanup();setState('idle');
+ try{window.JarvisNative?.stopListening?.()}catch(_){}
 }
 function fail(error){
  console.error('Voice session:',error);
- const shouldRetry=!manualStop&&retryCount<1&&navigator.onLine;
+ const shouldRetry=!manualStop&&localStorage.getItem('jarvis_autolistening')==='1';
  cleanup();setState('idle');button.classList.add('error');
- setTimeout(()=>button.classList.remove('error'),2200);
- if(shouldRetry){retryCount++;setTimeout(()=>{if(!manualStop&&!pc&&!connecting)connect()},1600)}
+ setTimeout(()=>button.classList.remove('error'),1800);
+ if(shouldRetry&&!retryTimer){
+  const delay=Math.min(30000,1500*Math.pow(2,Math.min(retryCount,5)));
+  retryCount++;
+  retryTimer=setTimeout(()=>{retryTimer=null;if(!manualStop&&!pc&&!connecting&&navigator.onLine)connect()},delay);
+ }
 }
 async function connect(){
  if(connecting||pc)return;
- manualStop=false;connecting=true;setState('thinking');
+ manualStop=false;localStorage.setItem('jarvis_autolistening','1');connecting=true;setState('thinking');
  try{
   if(!TOKEN_URL||TOKEN_URL.includes('YOUR-SERVER'))throw new Error('음성 서버 주소가 설정되지 않았습니다.');
   const tokenRes=await fetch(TOKEN_URL,{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store'});
@@ -173,9 +180,11 @@ async function connect(){
  }catch(error){fail(error)}
  finally{if(!pc)connecting=false}
 }
-button.addEventListener('click',()=>{if(pc||connecting)disconnect();else connect()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&& (pc||connecting))disconnect()});
-window.addEventListener('online',()=>console.info('Network restored'));
+button.addEventListener('click',()=>{if(pc||connecting)disconnect();else{retryCount=0;connect()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&localStorage.getItem('jarvis_autolistening')==='1'&&!pc&&!connecting){if(retryTimer){clearTimeout(retryTimer);retryTimer=null}connect()}});
+window.addEventListener('online',()=>{console.info('Network restored');if(localStorage.getItem('jarvis_autolistening')==='1'&&!pc&&!connecting){if(retryTimer){clearTimeout(retryTimer);retryTimer=null}connect()}});
+window.addEventListener('pageshow',()=>{if(localStorage.getItem('jarvis_autolistening')==='1'&&!pc&&!connecting)connect()});
+if(localStorage.getItem('jarvis_autolistening')==='1')setTimeout(()=>{if(!pc&&!connecting)connect()},900);
 window.addEventListener('offline',()=>{if(pc)fail(new Error('Network offline'))});
 </script>
 </body></html>
